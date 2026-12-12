@@ -1,0 +1,12 @@
+Hozuki Night
+============
+
+Credits
+-------
+3D model “Young Explorer” made with Meshy 6 Lite (https://www.meshy.ai), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); changed: fewer polygons, smaller texture, bones and animations added
+3D model “Akari the Oni” made with Meshy 6 Lite (https://www.meshy.ai), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); changed: fewer polygons, smaller texture, bones and animations added
+
+Assets taken in (source, licence, author)
+------------------------------------------
+Meshy 6 Lite: “Young Explorer” — CC-BY-4.0 — Meshy 6 Lite — https://www.meshy.ai — Licenses/license-1.txt
+Meshy 6 Lite: “Akari the Oni” — CC-BY-4.0 — Meshy 6 Lite — https://www.meshy.ai — Licenses/license-1.txt

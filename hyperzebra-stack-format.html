@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperZebra Stack Format</title>
+<meta name="description" content="Specification of the HyperZebra stack file format (.hzb, format 11): the ZIP container, the _stack.xml document (stack, backgrounds, cards, parts, shapes, panels, sprites, tiles, resources), the versioning rules for readers and writers, and the text form used to keep stacks in git.">
+<link rel="canonical" href="https://pgostation.github.io/HyperZebra-site/hyperzebra-stack-format.html">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1b1b1b;--muted:#666;--code:#f3f2ee;--line:#ddd}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--fg:#e8e8e8;--muted:#9a9a9a;--code:#232323;--line:#333}}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,sans-serif;max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.6em}h2{margin-top:2em;border-bottom:1px solid var(--line)}h3{margin-top:1.6em}h4{margin-top:1.4em}
+pre{background:var(--code);padding:8px 10px;overflow-x:auto}
+code{font:13px/1.45 ui-monospace,Menlo,monospace}p code,li code,td code{background:var(--code);padding:0 3px}
+.table{overflow-x:auto}table{border-collapse:collapse;margin:.6em 0}th,td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+.note{color:var(--muted)}nav li.l3{margin-left:1.2em}nav ul{padding-left:1.2em}
+</style>
+</head>
+<body>
+<main>
+<h1>HyperZebra stack file format (.hzb)</h1>
+<p class="note">This page is the specification of HyperZebra's own stack file format (.hzb), generated from the document in the <a href="https://github.com/pgostation/HyperZebra">HyperZebra</a> sources and meant mainly for AI tools. Documents named here without a link are in the development sources only. The script language is listed on <a href="hyperzebratalk-syntax.html">HyperZebraTalk syntax reference</a>. Generated 2026-12-12.</p>
+<nav aria-label="Contents"><h2 id="contents">Contents</h2>
+<ul>
+<li class="l2"><a href="#containers">Containers</a></li>
+<li class="l3"><a href="#the-stack-file-zip">The stack file (ZIP)</a></li>
+<li class="l3"><a href="#files-in-a-stack">Files in a stack</a></li>
+<li class="l2"><a href="#stack-xml"><code>_stack.xml</code></a></li>
+<li class="l3"><a href="#conventions">Conventions</a></li>
+<li class="l3"><a href="#document-order">Document order</a></li>
+<li class="l3"><a href="#stack"><code>&lt;stack&gt;</code></a></li>
+<li class="l3"><a href="#font-styleentry"><code>&lt;font&gt;</code>, <code>&lt;styleentry&gt;</code></a></li>
+<li class="l3"><a href="#background-and-card"><code>&lt;background&gt;</code> and <code>&lt;card&gt;</code></a></li>
+<li class="l3"><a href="#resources-media-palette-externalcommand">Resources: <code>&lt;media&gt;</code>, <code>&lt;palette&gt;</code>, <code>&lt;externalcommand&gt;</code></a></li>
+<li class="l2"><a href="#versions">Versions</a></li>
+<li class="l3"><a href="#what-a-file-says-about-its-version">What a file says about its version</a></li>
+<li class="l3"><a href="#compatibility-levels">Compatibility levels</a></li>
+<li class="l3"><a href="#rules-for-readers">Rules for readers</a></li>
+<li class="l3"><a href="#rules-for-writers">Rules for writers</a></li>
+<li class="l3"><a href="#checking-and-converting">Checking and converting</a></li>
+<li class="l2"><a href="#text-form-for-git">Text form (for git)</a></li>
+<li class="l3"><a href="#why-it-exists">Why it exists</a></li>
+<li class="l3"><a href="#principles">Principles</a></li>
+<li class="l3"><a href="#layout">Layout</a></li>
+<li class="l3"><a href="#normalisation">Normalisation</a></li>
+<li class="l3"><a href="#ids-and-checking-after-a-merge">Ids and checking after a merge</a></li>
+<li class="l3"><a href="#git-settings">Git settings</a></li>
+<li class="l3"><a href="#commands-and-the-application">Commands and the application</a></li>
+</ul></nav>
+<p>A reference for reading and writing HyperZebra stacks: the container, the <code>_stack.xml</code> document inside it, and the rules that keep stacks readable across HyperZebra versions. It describes <strong>format 11</strong>, written by HyperZebra 3.0 and later.</p>
+<p>Related documents:</p>
+<ul>
+<li>HYPERCARD_STACK_FORMAT.md: classic HyperCard stacks, which HyperZebra converts into this format when it opens them.</li>
+<li><a href="#text-form-for-git"><em>Text form</em></a> (below): the same stack split into files for git.</li>
+<li>FORMAT-VERSIONING-SPEC-ja.md: the design of the versioning rules summarised in "Versions" below (Japanese).</li>
+</ul>
+<p>The element lists below are what HyperZebra writes today. They are not a closed schema: later versions add elements, and readers must keep the ones they do not know (see "Versions").</p>
+<h2 id="containers">Containers</h2>
+<p>A stack is one of three things on disk. All three hold the same files.</p>
+<div class="table"><table>
+<thead><tr><th>Form</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><strong>Stack file</strong></td><td>A ZIP archive named <code>*.hzb</code>. This is the normal form: one file, double-clicked to open.</td></tr>
+<tr><td><strong>Stack folder</strong></td><td>A folder named <code>*.hzb</code> with <code>_stack.xml</code> and the other files directly inside it (the older form; still opened and written).</td></tr>
+<tr><td><strong>Text form</strong></td><td>A folder with a <code>hzstack.txt</code> file (<code>hyperzebra-stack-text 1</code>): the <code>_stack.xml</code> split into one file per card, part and script. See <a href="#text-form-for-git">Text form</a>.</td></tr>
+</tbody></table></div>
+<h3 id="the-stack-file-zip">The stack file (ZIP)</h3>
+<ul>
+<li>The <strong>first entry</strong> is <code>mimetype</code>, <strong>stored</strong> (not compressed), holding the 30 bytes <code>application/x-hyperzebra-stack</code> with no line break. A reader may recognise a stack file from the bytes <code>mimetypeapplication/x-hyperzebra-stack</code> at offset 30 of the file (the entry's name, then its contents), as with EPUB and OpenDocument.</li>
+<li>Then <code>_stack.xml</code>, then the other files at their paths (deflated or stored).</li>
+<li>Paths use <code>/</code> and are relative. A reader must refuse entries that would land outside the stack (<code>../</code>, absolute paths).</li>
+<li>A writer writes the whole archive to a temporary file and then replaces the old one, so a stack file is never half written.</li>
+</ul>
+<h3 id="files-in-a-stack">Files in a stack</h3>
+<div class="table"><table>
+<thead><tr><th>Path</th><th>Contents</th></tr></thead>
+<tbody>
+<tr><td><code>_stack.xml</code></td><td>The stack itself: everything below.</td></tr>
+<tr><td><code>BMAP_&lt;id&gt;.png</code></td><td>The picture of the card or background with that id (named by its <code>&lt;bitmap&gt;</code> element). <code>BMAP_&lt;id&gt;_L&lt;n&gt;.png</code> are its extra paint layers.</td></tr>
+<tr><td><code>&lt;TYPE&gt;_&lt;id&gt;.&lt;ext&gt;</code></td><td>A resource (an icon <code>ICON_128.png</code>, a sound, a cursor, a picture …), named by its <code>&lt;media&gt;</code> element's <code>&lt;file&gt;</code>.</td></tr>
+<tr><td><code>Languages/&lt;tag&gt;.po</code></td><td>The stack's own translations of its texts (gettext; <code>&lt;tag&gt;</code> is a BCP 47 language tag such as <code>en</code> or <code>zh-Hans</code>).</td></tr>
+<tr><td><code>icon.png</code></td><td>The stack file's own icon (optional).</td></tr>
+<tr><td>anything else</td><td>Files the stack's scripts use (sounds, movies, data). A writer keeps files it does not know.</td></tr>
+</tbody></table></div>
+<h2 id="stack-xml"><code>_stack.xml</code></h2>
+<h3 id="conventions">Conventions</h3>
+<ul>
+<li><strong>Encoding.</strong> UTF-8, starting with <code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;</code>.</li>
+<li><strong>Control characters.</strong> XML 1.0 cannot hold the characters U+0001-U+001F other than tab, line feed and return, but HyperCard text and scripts use them (the arrow keys are 28-31, for example). They are written as the private-use characters <strong>U+E000 + code</strong> (U+E01C for 28) and turned back when read.</li>
+<li><strong>Line breaks</strong> in scripts and texts are LF (HyperCard's CR is converted when a stack is imported).</li>
+<li><strong>Booleans</strong> are an element holding an empty <code>true</code> or <code>false</code> element: <code>&lt;cantModify&gt; &lt;false /&gt; &lt;/cantModify&gt;</code>. The spaces are not significant.</li>
+<li><strong>Colours</strong> are <code>&lt;color&gt;&lt;red&gt;…&lt;/red&gt;&lt;green&gt;…&lt;/green&gt;&lt;blue&gt;…&lt;/blue&gt;&lt;/color&gt;</code> with 16-bit values (0-65535). Shapes use <code>#AARRGGBB</code> attributes instead.</li>
+<li><strong>Rectangles</strong> of buttons and fields are <code>&lt;rect&gt;&lt;left/&gt;&lt;top/&gt;&lt;right/&gt;&lt;bottom/&gt;&lt;/rect&gt;</code>, card coordinates in pixels. A value of 32768 or more is read as negative (the value minus 65536), as in HyperCard.</li>
+<li><strong>Ids</strong> are decimal integers. Card and background ids share one range in a stack; a part's id (button and field share one range) is unique in its card or background; shapes and panels have their own ranges there.</li>
+<li><strong>Sealed stacks.</strong> A stack with a password keeps <code>_stack.xml</code> encrypted. The file then starts with the 8 bytes <code>HZBLOCK1</code> instead of <code>&lt;?xml</code>; the rest is AES-GCM. Opening it needs HyperZebra (and, for a Private Access stack, the password). Its pictures are sealed the same way.</li>
+</ul>
+<h3 id="document-order">Document order</h3>
+<pre><code>&lt;stackfile&gt;                     (attribute origin=&quot;OXT&quot;: converted from OpenXTalk)
+  &lt;stack&gt;                       the stack&#x27;s own properties and script
+  &lt;font&gt;* &lt;nextStyleID&gt; &lt;styleentry&gt;*   the font and style tables
+  &lt;background&gt;*                 every background
+  &lt;card&gt;*                       every card, in the stack&#x27;s order (card 1 first)
+  &lt;media&gt;*                      the resources (icons, sounds, cursors, pictures …)
+  &lt;palette&gt;*  &lt;addcolorcard&gt;* &lt;addcolorbackground&gt;*  &lt;externalcommand&gt;*
+&lt;/stackfile&gt;</code></pre>
+<p>The order of the cards in the file <strong>is</strong> the order of the cards in the stack. Inside an element, readers find children by name; a reader must not depend on their order (except that the cards keep their order, and the parts of a card or background are in front-to-back order: the first part is the farthest back).</p>
+<h3 id="stack"><code>&lt;stack&gt;</code></h3>
+<div class="table"><table>
+<thead><tr><th>Element</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>format</code></td><td>The format number: <strong>11</strong>. See "Versions".</td></tr>
+<tr><td><code>needs</code></td><td>Optional. Names of features a reader must understand to change the stack, separated by spaces. Defined: <code>sprites</code> (a card or background has <code>&lt;sprites&gt;</code>), <code>tiles</code> (the stack has <code>&lt;tilesets2d&gt;</code> or a card or background a <code>&lt;tilelayer&gt;</code> or <code>&lt;picturelayer&gt;</code>), <code>particles</code> (a card or background has an <code>&lt;emitter&gt;</code>), <code>particles3D</code> (a 3D space has an emitter3D node), <code>bigTimelines</code> (a card or stack timeline has more than 2048 <code>&lt;motion&gt;</code>s; up to 16384), <code>timelineMusic</code> (a timeline has a <code>&lt;tempo&gt;</code>, or a <code>&lt;bgm&gt;</code> or <code>&lt;sound&gt;</code> has a <code>name</code>, <code>volume</code>, <code>pan</code>, <code>fadeIn</code> or <code>fadeOut</code>), <code>timelineValues</code> (a <code>&lt;track&gt;</code> moves a value added in December 2026: <code>TEXT_COLOR</code>, an effect's amount such as <code>BLUR</code> or <code>BRIGHTNESS</code>, <code>SCALE3D</code>, <code>LIGHT3D</code>, <code>LIGHT_COLOR3D</code> or a 3D look value such as <code>BLOOM3D</code>, a screen effect's amount such as <code>GLITCH</code> or <code>PIXELATE</code>, <code>ICON</code>, or <code>EXPRESSION3D</code> with its <code>channel</code> attribute, the expression's name; or a key has the <code>OVERSHOOT</code> curve), <code>screenEffects</code> (an <code>&lt;effects&gt;</code> or <code>&lt;pictureEffects&gt;</code> text of the stack, a card or background, a part, a shape or a panel has a screen effect: <code>rgbShift</code>, <code>glitch</code>, <code>scanlines</code>, <code>vignette</code>, <code>grain</code>, <code>glow</code>, <code>zoomBlur</code>, <code>mirror</code> or <code>pixelate</code>; an older reader cannot read the text and would drop it).</td></tr>
+<tr><td><code>compat</code></td><td>The level the stack's scripts were written for (see "Compatibility levels"): <code>hc1</code>, <code>hc2</code>, <code>oxt</code> or <code>hz1</code>.</td></tr>
+<tr><td><code>legacyTextEncoding</code></td><td>The 8-bit encoding the stack's HyperCard original used (<code>JAPANESE</code>, <code>ROMAN</code>, …), for scripts that work on bytes.</td></tr>
+<tr><td><code>stackID</code>, <code>backgroundCount</code>, <code>cardCount</code>, <code>firstBackgroundID</code>, <code>firstCardID</code></td><td>Written for HyperCard's sake; a reader works them out from the backgrounds and cards.</td></tr>
+<tr><td><code>listID</code>, <code>fontTableID</code>, <code>styleTableID</code></td><td>Ids HyperCard had for these blocks; kept for the conversion back.</td></tr>
+<tr><td><code>password</code></td><td>0, or a hash of the stack's password (HyperCard's).</td></tr>
+<tr><td><code>userLevel</code></td><td>1-5, the highest user level allowed.</td></tr>
+<tr><td><code>cantModify</code> <code>cantDelete</code> <code>privateAccess</code> <code>cantAbort</code> <code>cantPeek</code></td><td>The stack's protection, as in HyperCard.</td></tr>
+<tr><td><code>pauseWhenInactive</code></td><td><code>false</code> when the game loop keeps running while the card window is in the back; absent means <code>true</code>.</td></tr>
+<tr><td><code>spawnLimit</code></td><td>The most things <code>spawn</code> may make on one card (1-1000000); absent means 20000.</td></tr>
+<tr><td><code>createdByVersion</code> <code>lastCompactedVersion</code> <code>modifyVersion</code> <code>openVersion</code></td><td>Version strings of the application that made, compacted, last saved and first opened the stack. For a converted stack the first ones are HyperCard's. They answer <code>the version of stack</code>; they do <strong>not</strong> say what format the file is in.</td></tr>
+<tr><td><code>cardSize</code></td><td><code>&lt;width&gt;</code> and <code>&lt;height&gt;</code> of the cards in pixels.</td></tr>
+<tr><td><code>resourceOrder</code></td><td><code>map</code>: the <code>&lt;media&gt;</code> elements are in the order of the original resource map.</td></tr>
+<tr><td><code>patterns</code></td><td>40 <code>&lt;pattern&gt;</code> elements, each 8 bytes in hex: the stack's paint patterns.</td></tr>
+<tr><td><code>extensions</code>, <code>extensionLock</code></td><td>The extensions the stack declares (<code>box2d/1</code>, …) and their locked digests.</td></tr>
+<tr><td><code>effects</code>, <code>pixelEffects</code>, <code>shows</code>, <code>look3d</code></td><td>Visual effects, pixel effects, stack timelines and the 3D look of the stack.</td></tr>
+<tr><td><code>spaceStyles3D</code>, <code>defaultSpaceStyle3D</code>, <code>volumeSize3D</code></td><td>Optional. How the stack may be shown on Apple devices (REALITYKIT-SPEC-ja.md §3): the allowed styles as a comma list of <code>window</code>, <code>volume</code>, <code>mixed</code>, <code>progressive</code>, <code>full</code> (absent: <code>window</code> only), the one it starts in (absent: the first allowed), and the volume's width, height and depth in metres (absent: <code>1,1,1</code>).</td></tr>
+<tr><td><code>userProps</code></td><td>The stack's user properties.</td></tr>
+<tr><td><code>behaviors</code></td><td>Shared behavior scripts: <code>&lt;behavior id name&gt;</code> with <code>&lt;script&gt;</code>. Parts name one by id. A 3D template adds <code>&lt;prototype3d&gt;</code> (a <code>&lt;node3d&gt;</code> as text), a sprite template (<code>template2D</code>) <code>&lt;prototype2d&gt;</code> (a <code>&lt;sprite&gt;</code> as text, no script).</td></tr>
+<tr><td><code>panelTemplates</code></td><td>Saved panel templates: <code>&lt;panelTemplate id name&gt;</code> holding the panel's XML as text.</td></tr>
+<tr><td><code>assetLedger</code></td><td>Where imported assets came from and their licences (<code>&lt;asset&gt;</code>, <code>&lt;licenseText&gt;</code>).</td></tr>
+<tr><td><code>tilesets2d</code></td><td>Tilesets for tile layers (below). Needs <code>tiles</code>.</td></tr>
+<tr><td><code>script</code></td><td>The stack's script.</td></tr>
+</tbody></table></div>
+<h3 id="font-styleentry"><code>&lt;font&gt;</code>, <code>&lt;styleentry&gt;</code></h3>
+<p><code>&lt;font&gt;&lt;id/&gt;&lt;name/&gt;&lt;/font&gt;</code> maps the font ids used by parts and style entries to font names. <code>&lt;styleentry&gt;</code> (<code>&lt;id&gt;</code>, optional <code>&lt;font&gt;</code>, <code>&lt;size&gt;</code>, <code>&lt;textStyle&gt;</code>*, <code>&lt;color&gt;</code> as <code>#RRGGBB</code>) is one entry of the style table that styled field text refers to.</p>
+<h3 id="background-and-card"><code>&lt;background&gt;</code> and <code>&lt;card&gt;</code></h3>
+<div class="table"><table>
+<thead><tr><th>Element</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>id</code>, <code>name</code>, <code>script</code></td><td>As in HyperCard.</td></tr>
+<tr><td><code>background</code></td><td>(card only) the id of the card's background.</td></tr>
+<tr><td><code>bitmap</code></td><td>The file name of the picture (<code>BMAP_&lt;id&gt;.png</code>), or empty.</td></tr>
+<tr><td><code>cantDelete</code> <code>showPict</code> <code>dontSearch</code> <code>marked</code> (card)</td><td>As in HyperCard.</td></tr>
+<tr><td><code>part</code>*</td><td>Buttons and fields, front to back (below).</td></tr>
+<tr><td><code>content</code>*</td><td>Field text and button highlights, see below.</td></tr>
+<tr><td><code>shape</code>*</td><td>Vector shapes (below).</td></tr>
+<tr><td><code>panel</code>*</td><td>Panels (below).</td></tr>
+<tr><td><code>paintLayer</code>*</td><td>Extra paint layers: attributes <code>name</code>, <code>file</code>, <code>opacity</code>, <code>blend</code>, <code>visible</code>, <code>alphaLock</code>, <code>clip</code>.</td></tr>
+<tr><td><code>nextPartId</code></td><td>The next id to give a new part (ids are not reused).</td></tr>
+<tr><td><code>effects</code>, <code>pictureEffects</code>, <code>timelines</code>, <code>shows</code></td><td>Visual effects and timelines of the card.</td></tr>
+<tr><td><code>world3d</code>, <code>scene3dCard</code></td><td>The card's 3D space and the card's own values for its background's 3D scene.</td></tr>
+<tr><td><code>sprites</code></td><td>The card's or background's sprites (below). Needs <code>sprites</code>.</td></tr>
+<tr><td><code>userProps</code>, <code>osaScript</code></td><td>User properties; a compiled AppleScript kept from HyperCard 2.2+.</td></tr>
+</tbody></table></div>
+<h4 id="part"><code>&lt;part&gt;</code></h4>
+<p>Every part has <code>&lt;id&gt;</code>, <code>&lt;type&gt;</code> (<code>button</code> or <code>field</code>), <code>&lt;visible&gt;</code>, <code>&lt;rect&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;textAlign&gt;</code>, <code>&lt;textFontID&gt;</code>, <code>&lt;textSize&gt;</code>, <code>&lt;textStyle&gt;</code>* (one element a style: <code>bold</code>, <code>italic</code>, …), <code>&lt;color&gt;</code>, <code>&lt;bgColor&gt;</code>, <code>&lt;name&gt;</code> and <code>&lt;script&gt;</code>. Optional: <code>&lt;panel&gt;</code> (the id of the panel it is in), <code>&lt;behavior&gt;</code> (the id of a shared behavior), <code>&lt;effects&gt;</code>, <code>&lt;userProps&gt;</code>, <code>&lt;place3d&gt;</code>.</p>
+<p>A <strong>button</strong> adds <code>&lt;enabled&gt;</code>, <code>&lt;showName&gt;</code>, <code>&lt;highlight&gt;</code>, <code>&lt;autoHighlight&gt;</code>, <code>&lt;sharedHighlight&gt;</code>, <code>&lt;family&gt;</code>, <code>&lt;titleWidth&gt;</code>, <code>&lt;icon&gt;</code> (a resource id), <code>&lt;iconURI&gt;</code>, <code>&lt;iconAspect&gt;</code>, <code>&lt;scaleIcon&gt;</code>, <code>&lt;hiliteColor&gt;</code>, <code>&lt;blendingMode&gt;</code> (<code>copy</code>, <code>blend</code>, <code>add</code>, <code>subtract</code>, <code>multiply</code>, <code>screen</code>, <code>darken</code>, <code>lighten</code>, <code>difference</code>, <code>hue</code>, <code>color</code>, <code>saturation</code> or <code>luminosity</code>, written with a space each side and read without them), <code>&lt;blendingLevel&gt;</code> and optionally <code>&lt;buttonMedia&gt;</code> (a movie, GIF or sound shown in the button; its settings as attributes).</p>
+<p>A <strong>field</strong> adds <code>&lt;lockText&gt;</code>, <code>&lt;dontWrap&gt;</code>, <code>&lt;dontSearch&gt;</code>, <code>&lt;sharedText&gt;</code>, <code>&lt;fixedLineHeight&gt;</code>, <code>&lt;autoTab&gt;</code>, <code>&lt;autoSelect&gt;</code>, <code>&lt;showLines&gt;</code>, <code>&lt;wideMargins&gt;</code>, <code>&lt;multipleLines&gt;</code>, <code>&lt;textHeight&gt;</code>, <code>&lt;selectedLines&gt;</code>, <code>&lt;styleRuns&gt;</code> and, for a table or outline field, <code>&lt;tableStyle&gt;</code>, <code>&lt;columnNames&gt;</code>, <code>&lt;columnWidths&gt;</code>, <code>&lt;sortable&gt;</code>, <code>&lt;gridLines&gt;</code>, <code>&lt;outlineStyle&gt;</code>, <code>&lt;outlineLevel&gt;</code>. Optional (TILE-PARTICLE-CAMERA-RUBY-SPEC-ja.md §6): <code>&lt;rubies&gt;</code> (the readings over its text, <code>&lt;ruby&gt;</code> children as in <code>&lt;content&gt;</code> below: a copy of the field taken apart from its card keeps them), and the typewriter's settings only when they differ from the defaults: <code>&lt;revealSpeed&gt;</code> (characters a second, default 30), <code>&lt;revealPause&gt;</code> (the waits after characters, <code>character=seconds</code> apart by commas; default <code>、=0.1,。=0.3,!=0.3,?=0.3,…=0.3</code>; empty: no waits), <code>&lt;revealSound&gt;</code> (a sound's name). How many characters show (<code>shownChars</code>) is not saved. Also optional: the outline round the letters of its text, <code>&lt;textOutlineWidth&gt;</code> (card pixels past the letters, written only above 0) and <code>&lt;textOutlineColor&gt;</code> (<code>#AARRGGBB</code>, written only when not black).</p>
+<h4 id="content"><code>&lt;content&gt;</code></h4>
+<p>The text of a field on this card (or, in a background, of a shared-text background field):</p>
+<pre><code class="language-xml">&lt;content&gt;
+  &lt;layer&gt;card&lt;/layer&gt;        card, or background for a background field&#x27;s text on this card
+  &lt;id&gt;2&lt;/id&gt;                 the field&#x27;s id
+  &lt;text&gt;…&lt;/text&gt;
+  &lt;stylerun&gt;&lt;offset&gt;0&lt;/offset&gt;&lt;id&gt;3&lt;/id&gt;&lt;/stylerun&gt;   styled runs: style table entries
+  &lt;ruby start=&quot;0&quot; length=&quot;2&quot;&gt;かんじ&lt;/ruby&gt;             a ruby: its reading over characters start … start+length-1
+&lt;/content&gt;</code></pre>
+<p>The <code>&lt;ruby&gt;</code> elements hold text only (an older reader takes an element it does not know in <code>&lt;content&gt;</code> as text and passes it by), sorted, apart (no two over the same character) and never over a line break; a ruby a reader cannot place (past the text's end, over a line break) is dropped. These are a plain addition: no <code>&lt;needs&gt;</code> (an older reader shows the text without its readings). The card's <code>&lt;content&gt;</code> is what counts for a field on that card; a background field that is not shared has its readings in each card's <code>&lt;content&gt;</code>.</p>
+<p>A background button's highlight on this card is <code>&lt;content&gt;&lt;layer&gt;background&lt;/layer&gt;&lt;id/&gt;&lt;highlight&gt; &lt;true /&gt; &lt;/highlight&gt;&lt;/content&gt;</code>.</p>
+<h4 id="shape"><code>&lt;shape&gt;</code></h4>
+<p>A shape is one element with its properties as attributes: <code>id</code>, <code>name</code>, <code>kind</code> (<code>rectangle</code>, <code>line</code>, <code>ellipse</code>, <code>regularPolygon</code>, <code>polygon</code>, <code>freehand</code>, <code>bezier</code>, <code>motionPath</code>, <code>text</code>, <code>scene3d</code>), <code>x</code>, <code>y</code>, <code>width</code>, <code>height</code>, <code>visible</code>, <code>layer</code> (its place in the card's front-to-back order of parts and shapes), <code>path</code> (SVG path data), <code>text</code>, <code>font</code>, <code>fontSize</code>, <code>bold</code>, <code>sides</code>, <code>radius</code>, <code>fill</code>, <code>stroke</code> (<code>#AARRGGBB</code> or <code>none</code>), <code>strokeWidth</code>, <code>opacity</code>, <code>blendingMode</code> (how it goes over what is under it: <code>add</code>, <code>multiply</code>, <code>screen</code>, <code>darken</code>, <code>lighten</code> or <code>difference</code>; absent: <code>copy</code>, as an older reader draws it), <code>rotation</code>, <code>stretchTexture</code>, <code>pathGuide</code>, <code>panel</code>, <code>behavior</code> and the gradient's <code>gradientStart</code>, <code>gradientEnd</code>, <code>gradientRadial</code>, <code>gradientX1</code>, <code>gradientY1</code>, <code>gradientX2</code>, <code>gradientY2</code>. Children: <code>&lt;effects&gt;</code>, <code>&lt;texture&gt;</code> (a PNG in Base64), <code>&lt;outline width color/&gt;</code><em>, <code>&lt;shadow dx dy blur spread color/&gt;</code></em>, <code>&lt;svgFilter&gt;</code>, <code>&lt;scene3d&gt;</code>, <code>&lt;userProps&gt;</code>, <code>&lt;place3d&gt;</code>, <code>&lt;script&gt;</code>.</p>
+<h4 id="panel"><code>&lt;panel&gt;</code></h4>
+<pre><code class="language-xml">&lt;panel id=&quot;1&quot; name=&quot;Player&quot; behavior=&quot;2&quot; visible=&quot;false&quot;&gt;
+  &lt;text&gt;…&lt;/text&gt;                  the panel&#x27;s contents
+  &lt;script&gt;…&lt;/script&gt;
+  &lt;value key=&quot;score&quot;&gt;0&lt;/value&gt;    Panel Data, one element a key
+&lt;/panel&gt;</code></pre>
+<p>Parts and shapes name their panel by its id (<code>&lt;panel&gt;1&lt;/panel&gt;</code>, <code>panel=&quot;1&quot;</code>); a panel stays even when it has no members.</p>
+<h4 id="sprites"><code>&lt;sprites&gt;</code></h4>
+<pre><code class="language-xml">&lt;sprites layer=&quot;1&quot; scroll=&quot;0,0&quot; lastId=&quot;3&quot; hitGroups=&quot;bullet:enemy&quot;&gt;
+  &lt;sprite id=&quot;1&quot; name=&quot;Ship&quot; loc=&quot;160,400&quot; icon=&quot;ship&quot; depth=&quot;10&quot; group=&quot;player&quot;&gt;
+    &lt;script&gt;…&lt;/script&gt;
+  &lt;/sprite&gt;
+  &lt;sprite id=&quot;3&quot; animation=&quot;cloud-drift&quot; loc=&quot;40.5,60&quot; velocity=&quot;-20,0&quot;/&gt;
+&lt;/sprites&gt;</code></pre>
+<p>Sprites are light pictures of a card or background that are not parts: they have no part number. All the sprites a card shows (its own and its background's) are drawn in one layer, <code>layer</code> card parts up from the card's picture (0: under all the card's parts), moved on the screen by <code>scroll</code>. <code>lastId</code> is the highest sprite id given (ids are not given again). <code>hitGroups</code> names the pairs of groups whose sprites are told when they touch (<code>a:b,c:d</code>). <code>zoom</code> scales the layer (a sprite is drawn at <code>(loc - scroll) * zoom</code>), <code>follow</code> names the sprite (<code>name</code> or <code>id n</code>) the scroll follows at every game step and <code>bounds</code> (<code>left,top,right,bottom</code>) the stage rectangle the view keeps to. How the view follows: <code>followLag</code> (0-0.99: the part of the way left after each 60th of a second; absent: 0), <code>deadzone</code> (<code>w,h</code> round the middle where the view does not move), <code>lookAhead</code> (<code>x,y</code> seconds of the followed sprite's velocity ahead) and <code>pixelSnap</code> (<code>false</code>: the scroll drawn at fractions; absent: true). A reader that does not know these may leave them out (the view then follows at once). Sprites made while playing (<code>spawn</code>) are never written. Each <code>&lt;sprite&gt;</code>: <code>id</code> (unique among the owner's sprites), <code>name</code>, <code>loc</code> (the centre, card pixels, fractions allowed), <code>width</code> <code>height</code> (absent: the picture's), <code>rotation</code> (degrees), <code>scale</code> (<code>s</code> or <code>sx,sy</code>), <code>flipH</code> <code>flipV</code>, <code>opacity</code> (0-100), <code>blendingMode</code> (<code>add</code>, <code>multiply</code>, <code>screen</code>, <code>darken</code>, <code>lighten</code> or <code>difference</code> over what is under it; absent: <code>copy</code>), <code>visible</code>, <code>depth</code> (front to back in the layer, larger in front), <code>icon</code> (a stack icon's name or id), <code>animation</code> (an <code>ANIM</code> resource's name or id), <code>frame</code> (from 1; absent: the animation plays), <code>animationRate</code>, <code>looping</code>, <code>fill</code> (<code>r,g,b</code>), <code>region</code> (<code>left,top,right,bottom</code> of the picture drawn; needs <code>spriteRegion</code>), <code>tint</code> (<code>r,g,b</code> the picture is multiplied by), <code>keyColor</code> (colours taken out of the picture, <code>r,g,b</code> separated by <code>;</code>, up to 8), <code>keyTolerance</code> and <code>keyFeather</code> (0-255: how near to a key colour a pixel goes, and over how much more it comes back; absent: 0), <code>velocity</code> (<code>vx,vy</code> pixels a second), <code>group</code> (names separated by commas), <code>hitBox</code> (<code>left,top,right,bottom</code> round the centre), <code>hitTest</code> (<code>pixels</code>), <code>hitShape</code> (<code>circle</code>: the biggest circle in the hit box, for the touches), <code>pickable</code>, <code>smooth</code>, <code>offscreen</code> (<code>delete</code>: gone when it leaves the screen), <code>offscreenMargin</code> (pixels, default 64), <code>template</code> (the id of the <code>template2D</code> behavior whose script runs for it), <code>tileCollide</code> (<code>solid</code>: the game loop stops it at solid tiles and on platform tiles from above); children <code>&lt;script&gt;</code> and <code>&lt;userProps&gt;</code>. Absent attributes have the defaults (0, 1, 100, true for <code>visible</code> <code>pickable</code> <code>looping</code>, false for the rest).</p>
+<p>A <code>&lt;tilelayer&gt;</code> in <code>&lt;sprites&gt;</code> is a grid of tiles drawn in the same layer (needs <code>tiles</code>):</p>
+<pre><code class="language-xml">&lt;tilelayer id=&quot;4&quot; name=&quot;Ground&quot; tileset=&quot;1&quot; size=&quot;120,20&quot; origin=&quot;0,0&quot; depth=&quot;0&quot;&gt;
+  &lt;cells&gt;
+0,0,0,1,1
+2,2,0,1,1
+  &lt;/cells&gt;
+  &lt;userProps/&gt;
+&lt;/tilelayer&gt;</code></pre>
+<p><code>id</code> is among the owner's sprite ids (<code>lastId</code> counts it), <code>tileset</code> the id of a <code>&lt;tileset2d&gt;</code>, <code>size</code> columns and rows, <code>origin</code> the stage place of its top left, <code>depth</code> its place among the sprites (a tile layer under a sprite of the same depth), <code>opacity</code> 0-100, <code>visible</code>, <code>locked</code> (<code>true</code>: the IDE's tile tool does not paint it; absent: false), <code>parallax</code> (<code>f</code> or <code>fx,fy</code>: it moves by the scroll times this; absent: 1). <code>&lt;cells&gt;</code> holds one line a row, the cells' tile numbers (unsigned) apart by commas: 0 is no tile, 1 the tileset's first; the top three bits flip it as Tiled's do (<code>0x80000000</code> across, <code>0x40000000</code> up and down, <code>0x20000000</code> along the diagonal).</p>
+<p>A <code>&lt;picturelayer&gt;</code> in <code>&lt;sprites&gt;</code> is one picture drawn in the same layer, repeated or not (needs <code>tiles</code>):</p>
+<pre><code class="language-xml">&lt;picturelayer id=&quot;6&quot; name=&quot;Sky&quot; picture=&quot;sky&quot; repeat=&quot;x&quot; origin=&quot;0,0&quot; depth=&quot;-100&quot; parallax=&quot;0.2&quot; scrollSpeed=&quot;-10,0&quot;/&gt;</code></pre>
+<p><code>id</code> is among the owner's sprite ids, <code>picture</code> a stack icon's or colour icon's name or id, a picture resource's, or a picture file in the stack's folder, <code>repeat</code> <code>none</code> (absent), <code>x</code>, <code>y</code> or <code>xy</code>, <code>origin</code> the stage place of its top left (absent: 0,0), <code>depth</code> as a tile layer's, <code>opacity</code> 0-100, <code>visible</code>, <code>parallax</code> as a tile layer's, <code>scrollSpeed</code> (<code>x,y</code> pixels a second it flows by itself while the game runs; absent: 0,0); child <code>&lt;userProps&gt;</code>.</p>
+<p>An <code>&lt;emitter&gt;</code> in <code>&lt;sprites&gt;</code> is a particle emitter (needs <code>particles</code>); the particles themselves are not saved, nor are spawned emitters:</p>
+<pre><code class="language-xml">&lt;emitter id=&quot;7&quot; name=&quot;Fire&quot; loc=&quot;240,300&quot; preset=&quot;fire&quot; emitRate=&quot;60&quot; lifetime=&quot;0.4,0.9&quot; color=&quot;255,200,60,200,40,0&quot; blend=&quot;add&quot;/&gt;</code></pre>
+<p><code>id</code> is among the owner's sprite ids. Only attributes that differ from the defaults are written: <code>loc</code>, <code>depth</code>, <code>emitRate</code> (a second), <code>duration</code> (seconds, 0 for ever), <code>cycle</code> (seconds: the duration starts again each cycle, 0 never), <code>warmUp</code> (seconds it has already run when the card opens, 0 to 60), <code>deleteWhenDone</code>, <code>emitShape</code> (<code>point</code>, <code>circle r</code>, <code>rect w,h</code> or <code>line x1,y1,x2,y2</code>), <code>lifetime</code>, <code>speed</code> and <code>spin</code> (one number or <code>min,max</code>), <code>direction</code> (degrees, 270 up), <code>spread</code>, <code>gravity</code> (<code>x,y</code>), <code>drag</code>, <code>size</code> and <code>opacity</code> (start,end, or up to eight values spread evenly over the life), <code>color</code> (<code>r,g,b</code> start and end, six numbers, or up to eight colours), <code>angle</code> (the turn a particle comes out at, degrees, <code>0,360</code> by default), <code>particle</code> (<code>circle</code>, <code>square</code>, <code>spark</code>, <code>star</code> or a picture's name), <code>tint</code> (<code>true</code>: a picture particle times the particle's colour), <code>blend</code> (<code>normal</code> or <code>add</code>), <code>attachTo</code> (a sprite's name), <code>offset</code> (<code>x,y</code>), <code>space</code> (<code>stage</code> or <code>local</code>), <code>maxParticles</code>, <code>seed</code>, <code>preset</code> (the one it was made from), <code>visible=&quot;false&quot;</code>, <code>emitting=&quot;false&quot;</code>; child <code>&lt;userProps&gt;</code>. A reader keeps attributes it cannot read and writes them back.</p>
+<h4 id="tilesets2d"><code>&lt;tilesets2d&gt;</code></h4>
+<pre><code class="language-xml">&lt;tilesets2d&gt;
+  &lt;tileset2d id=&quot;1&quot; name=&quot;Blocks&quot; picture=&quot;blocks&quot; tileSize=&quot;32,32&quot;&gt;
+    &lt;tile n=&quot;1&quot; solid=&quot;true&quot;/&gt;
+    &lt;tile n=&quot;4&quot; platform=&quot;true&quot;/&gt;
+    &lt;tile n=&quot;5&quot; type=&quot;coin&quot; frames=&quot;5,6,7,6&quot; rate=&quot;8&quot;/&gt;
+    &lt;terrain name=&quot;Grass&quot; kind=&quot;16&quot; tiles=&quot;17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32&quot;/&gt;
+  &lt;/tileset2d&gt;
+&lt;/tilesets2d&gt;</code></pre>
+<p>A tileset cuts its <code>picture</code> (a stack icon's name or id, else a picture resource) into tiles of <code>tileSize</code>, numbered from 1 at the top left, row by row, with <code>spacing</code> between tiles and <code>margin</code> round them (absent: 0). Each <code>&lt;tile&gt;</code> holds the properties of tile <code>n</code>: <code>solid</code> and <code>platform</code> (<code>true</code>), <code>type</code> (the name <code>spriteHitTile</code> tells), <code>frames</code> (tile numbers shown in turn) and <code>rate</code> (frames a second, default 8), and the author's own (names of letters, digits and <code>_</code>).</p>
+<p>A <code>&lt;terrain&gt;</code> is a set of tiles the tile tool joins up (autotile): <code>kind</code> 16 (the tile for each of the 16 values of the sides that are the same terrain: up 1, right 2, down 4, left 8) or 47 (the corners too - up-right, down-right, down-left, up-left count only when both sides next to them are the terrain - the 47 values that leave, smallest first, with up 1, up-right 2, right 4, down-right 8, down 16, down-left 32, left 64, up-left 128), <code>tiles</code> its tile numbers in that order. A reader that does not know it may leave it out of painting; it is kept.</p>
+<h3 id="resources-media-palette-externalcommand">Resources: <code>&lt;media&gt;</code>, <code>&lt;palette&gt;</code>, <code>&lt;externalcommand&gt;</code></h3>
+<p><code>&lt;media&gt;</code> (also read as <code>&lt;resource&gt;</code>) is one resource: <code>&lt;id&gt;</code>, <code>&lt;type&gt;</code> (<code>ICON</code>, <code>PICT</code>, <code>SND</code>, <code>CURS</code>, <code>PAT#</code>, <code>cicn</code>, <code>FONT</code> …, and HyperZebra's own <code>TAUD</code>, <code>VIDE</code>, <code>ANIM</code>; the older names <code>icon</code>, <code>picture</code>, <code>sound</code>, <code>cursor</code>, <code>pat#</code> are read as <code>ICON</code>, <code>PICT</code>, <code>SND</code>, <code>CURS</code>, <code>PAT#</code>), <code>&lt;name&gt;</code>, <code>&lt;file&gt;</code> (its file in the stack), and for some types <code>&lt;hotspot&gt;</code>, <code>&lt;attrs&gt;</code> or <code>&lt;fontinfo&gt;</code>. <code>&lt;externalcommand&gt;</code> is an XCMD or XFCN kept from the original stack (attributes <code>type</code>, <code>id</code>, <code>name</code>, <code>platform</code>, <code>file</code>, <code>size</code>). <code>&lt;palette&gt;</code> is a HyperCard palette (PLTE); <code>&lt;addcolorcard&gt;</code> and <code>&lt;addcolorbackground&gt;</code> are the AddColor data of cards and backgrounds.</p>
+<h2 id="versions">Versions</h2>
+<h3 id="what-a-file-says-about-its-version">What a file says about its version</h3>
+<ul>
+<li><code>&lt;format&gt;</code> in <code>&lt;stack&gt;</code> is the <strong>format number</strong>, an integer. It is raised only when the <em>meaning</em> of something already written changes, so that an older reader would read it wrongly. It has been 11 since HyperZebra 3.0; a file without it is read as 11.</li>
+<li><code>&lt;needs&gt;</code> names features added later that a reader must understand to change the stack safely (because ignoring them would change what the cards look like or what the scripts do). It is written only when the stack uses such a feature.</li>
+<li>Everything else a later HyperZebra adds is an <strong>addition</strong> an older reader may ignore; it raises nothing.</li>
+</ul>
+<h3 id="compatibility-levels">Compatibility levels</h3>
+<p><code>&lt;compat&gt;</code> says which language and behaviour the stack's scripts were written for, so that HyperZebra keeps behaving the way they expect:</p>
+<div class="table"><table>
+<thead><tr><th>Level</th><th>Stacks</th><th>What stays as they knew it</th></tr></thead>
+<tbody>
+<tr><td><code>hc1</code></td><td>Made by HyperCard 1.x</td><td>Lengths of Japanese text counted in Shift-JIS bytes.</td></tr>
+<tr><td><code>hc2</code></td><td>Made by HyperCard 2.x</td><td>As hc1, and HyperCard 2.x's slowed part moves while <code>wait</code> is set and its fitting of field lines.</td></tr>
+<tr><td><code>oxt</code></td><td>Converted from OpenXTalk / LiveCode</td><td>LiveCode's meaning where it differs from HyperCard's (also marked <code>origin=&quot;OXT&quot;</code> on <code>&lt;stackfile&gt;</code>).</td></tr>
+<tr><td><code>hz1</code></td><td>Made in HyperZebra</td><td>HyperZebraTalk as it is now. A later change of meaning comes as a new level (<code>hz2</code>), for stacks of that level only.</td></tr>
+</tbody></table></div>
+<p>A file without <code>&lt;compat&gt;</code> (written before HyperZebra 3.0.5) gets the level from the rest of the file: <code>oxt</code> with <code>origin=&quot;OXT&quot;</code>, <code>hc1</code>/<code>hc2</code> when <code>createdByVersion</code> is a HyperCard 1.x/2.x version (<code>2…</code> is <code>hc2</code>; any other version below 3, or one that is not a version, is <code>hc1</code>), otherwise <code>hz1</code>. A reader that does not know a level keeps it as written and runs the stack as the nearest level it knows of the same kind (<code>hz7</code> as <code>hz1</code>). A level is not a need: an unknown level leaves the stack writable.</p>
+<h3 id="rules-for-readers">Rules for readers</h3>
+<ol>
+<li><strong>Keep what you do not know.</strong> An element or attribute a reader does not know is kept as it was read and written back when the stack is saved. Dropping it loses another version's data. (HyperZebra keeps them at the end of the element they were in.)</li>
+<li><strong>Do not change what is too new.</strong> If <code>&lt;format&gt;</code> is higher than the reader's, or not a number, or <code>&lt;needs&gt;</code> names a feature the reader does not know, open the stack read-only and never write it. Reading and running it is fine.</li>
+<li><strong>Bring older files up to date before reading them.</strong> A reader converts an older file to the current form first and keeps the file as it was before the first save (HyperZebra copies it to the <code>Stack Backups</code> folder in its state folder). The conversions so far:</li>
+</ol>
+<div class="table"><table>
+<thead><tr><th>Conversion</th><th>Applies to</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>legacy-panels</code></td><td>Format 11 files from before October 2026 whose parts name a panel by name (<code>&lt;panel&gt;Player&lt;/panel&gt;</code>, <code>panel=&quot;Player&quot;</code>) or that have <code>&lt;panelData name=&quot;…&quot;&gt;</code></td><td>Each name becomes <code>&lt;panel id=&quot;n&quot; name=&quot;…&quot;&gt;</code> in its card or background (ids in the order the names first appear); parts and shapes name it by id; a <code>&lt;panelData&gt;</code>'s <code>&lt;text&gt;</code>, <code>&lt;script&gt;</code> and <code>&lt;value&gt;</code> go into its panel.</td></tr>
+</tbody></table></div>
+<h3 id="rules-for-writers">Rules for writers</h3>
+<ul>
+<li>Write <code>&lt;format&gt;11&lt;/format&gt;</code>, <code>&lt;needs&gt;</code> only with names of features the stack uses, and <code>&lt;compat&gt;</code> with the stack's level (as read, or worked out).</li>
+<li>Never give an existing element a new meaning, and never change the default of a property that is left unwritten when it has its default. Both change how older files read. Add a new element instead, or raise the format and add a conversion.</li>
+<li>Write the stack file as described under "Containers", the <code>mimetype</code> entry first and stored.</li>
+</ul>
+<h3 id="checking-and-converting">Checking and converting</h3>
+<ul>
+<li><code>hz check &lt;stack&gt;</code> reports the format, the needs, the conversions a file needed and how many unknown elements it carries, then whether HyperZebra opens it.</li>
+<li><code>hz migrate [--dry-run] &lt;stack or folder&gt;…</code> converts older stacks in place, each copied first to <code>Stack Backups</code>. Stacks already in the current form are left untouched; stacks too new are never written.</li>
+<li><code>tests/data/formats/</code> holds sample files of each form, which every HyperZebra version is tested to open (FormatCompatTest).</li>
+</ul>
+<h2 id="text-form-for-git">Text form (for git)</h2>
+<p>The <em>text form</em> is a stack stored as a folder of small text files, so that it can be kept in git, diffed and merged. It holds exactly what the stack file's <code>_stack.xml</code> holds, split into one file per card, background, part and script. This part describes text form version 1 (<code>hyperzebra-stack-text 1</code>).</p>
+<h3 id="why-it-exists">Why it exists</h3>
+<p>HyperZebra already writes <code>_stack.xml</code> deterministically: element and attribute order is fixed by the code, saving an unchanged stack gives identical bytes, and one change gives a small diff. What blocks merging is:</p>
+<ul>
+<li>scripts live inside the XML, escaped (<code>&amp;amp;</code>, <code>&amp;lt;</code>), so a conflict cannot be fixed as a script and other tools cannot edit them as files;</li>
+<li><code>modifyVersion</code> changes to the saving application's version on every save;</li>
+<li>the whole stack is one file, so edits to neighbouring cards conflict and reordering cards is a huge diff;</li>
+<li>counts such as <code>cardCount</code> are stored although they follow from the content;</li>
+<li>new part ids are sequential per card, so two people adding a button to one card get the same id and git merges them without a conflict;</li>
+<li>a <code>.hzb</code> stack file is a ZIP, which git treats as binary.</li>
+</ul>
+<p>The text form splits the stack, writes scripts as plain text, leaves out the volatile values, and (with the id rules below) makes new ids unlikely to clash.</p>
+<h3 id="principles">Principles</h3>
+<ul>
+<li>The <code>.hzb</code> stack file (ZIP) stays the form for distribution and double-clicking. The text form (a folder) is what goes into git and is the source of truth there.</li>
+<li>The text form converts to and from <code>_stack.xml</code> without loss: XML → text form → XML gives the same XML apart from whitespace between elements and the values that are not written (see "Values not written").</li>
+<li>HyperZebra opens and saves a text form folder directly.</li>
+</ul>
+<h3 id="layout">Layout</h3>
+<pre><code>Inventory.hzb/                  a folder, with the same extension as a stack folder
+  hzstack.txt                   the marker and version: &quot;hyperzebra-stack-text 1&quot;
+  stack.xml                     &lt;stackfile&gt;: the &lt;stack&gt; element and one include line per item, in stack order
+  stack.hts                     the stack&#x27;s script
+  behaviors/behavior-3.hts      the script of a shared behavior
+  fonts.xml                     the font and style tables (font, nextStyleID, styleentry)
+  resources.xml                 resources, XCMDs, AddColor data and palettes (their files stay at the top level: ICON_128.png …)
+  backgrounds/
+    2305/
+      background.xml  background.hts
+      button-1.xml  button-1.hts
+      field-2.xml   field-2.txt   (shared text)
+      shape-1.xml   shape-1.hts
+  cards/
+    3001/
+      card.xml  card.hts  timelines.xml
+      button-3.xml  button-3.hts
+      field-4.txt               the text of a card field
+      bg-field-2.txt            the text of background field 2 on this card
+      panel-5.hts               a panel&#x27;s script
+  Languages/                    ja.po … (as in a stack file)</code></pre>
+<p>A folder with <code>hzstack.txt</code> is a text form; one without it, holding <code>_stack.xml</code>, is an ordinary stack folder. If a folder has both, <code>hzstack.txt</code> wins and <code>_stack.xml</code> is not read (HyperZebra deletes it when it saves the text form).</p>
+<p><code>stack.xml</code> and <code>card.xml</code> say where everything is with include lines:</p>
+<pre><code class="language-xml">&lt;stackfile&gt;
+	&lt;stack&gt;
+		…the stack&#x27;s properties…
+		&lt;script hz-file=&quot;stack.hts&quot;/&gt;
+	&lt;/stack&gt;
+	&lt;hz-include file=&quot;fonts.xml&quot;/&gt;
+	&lt;hz-include file=&quot;backgrounds/2305/background.xml&quot; name=&quot;Page&quot;/&gt;
+	&lt;hz-include file=&quot;cards/3001/card.xml&quot; name=&quot;GameCore&quot;/&gt;
+	&lt;hz-include file=&quot;cards/3002/card.xml&quot;/&gt;
+	&lt;hz-include file=&quot;resources.xml&quot;/&gt;
+&lt;/stackfile&gt;</code></pre>
+<pre><code class="language-xml">&lt;card&gt;
+	&lt;id&gt;3001&lt;/id&gt;
+	&lt;bitmap&gt;BMAP_3001.png&lt;/bitmap&gt;
+	&lt;background&gt;2305&lt;/background&gt;
+	&lt;hz-include file=&quot;button-1.xml&quot; name=&quot;OK&quot;/&gt;
+	&lt;hz-include file=&quot;field-2.xml&quot; name=&quot;Note&quot;/&gt;
+	&lt;content&gt;
+		&lt;id&gt;2&lt;/id&gt;
+		&lt;text hz-file=&quot;field-2.txt&quot;/&gt;
+	&lt;/content&gt;
+	&lt;script hz-file=&quot;card.hts&quot;/&gt;
+&lt;/card&gt;</code></pre>
+<ul>
+<li><code>&lt;hz-include file&gt;</code> stands for the whole element in that file; <code>hz-file</code> on an element stands for its text content.</li>
+<li><strong>Folder and file names are ids only.</strong> With names in them, renaming would be a file move in git and would conflict with someone else's edit of the content. The <code>name</code> attribute of an include is a comment for people; readers ignore it.</li>
+<li><strong>Order is the order of the include lines.</strong> Moving a card is moving a line in <code>stack.xml</code>; changing the front-to-back order of parts is moving a line in <code>card.xml</code>.</li>
+<li>Empty things are not written: no <code>.hts</code> for an empty script, no <code>.txt</code> for an empty text.</li>
+<li>An item whose id is not a number, or whose path would occur twice (also when only letter case differs), is not split out: it stays inside its parent's XML.</li>
+<li>A reader refuses includes with <code>..</code> or an absolute path (nothing outside the stack folder is read).</li>
+<li><strong>3D scenes.</strong> A card's or background's 3D space is <code>cards/&lt;id&gt;/world3d.json</code> (<code>backgrounds/&lt;id&gt;/world3d.json</code>), and a 3D scene shape's is <code>shape-&lt;id&gt;.scene3d.json</code>. The XML keeps <code>&lt;scene3d hz-json=&quot;world3d.json&quot;/&gt;</code>. The JSON is <code>{&quot;scene3d&quot;: {attributes}, &quot;nodes&quot;: [{&quot;node3d&quot;: {attributes}, &quot;elements&quot;: [child elements as XML text]}, …]}</code>, one block per node: attributes in XML order with XML escapes removed; a node's child elements (materials, user properties …) as XML text. Node scripts are <code>world3d/node-&lt;id&gt;.hts</code> and <code>shape-&lt;id&gt;/node-&lt;id&gt;.hts</code>. Changing one node changes only its block (one line for a position). A scene that would not come back as the same XML stays as XML.</li>
+</ul>
+<h3 id="normalisation">Normalisation</h3>
+<p>All text files: UTF-8 without a BOM, LF line ends, one line end at the end.</p>
+<p><strong>Scripts (<code>.hts</code>).</strong> The script's text itself, with no XML entities. The file is the script plus <code>\n</code>; a reader removes one trailing <code>\n</code> (HyperCard scripts often have no final line end, so this round-trips) and turns CRLF into LF. A script holding a CR, or an escape the writer does not produce (such as <code>&amp;quot;</code>), stays inside the XML. Control characters follow the stack file rule (U+E000 + code).</p>
+<p><strong>Field text (<code>.txt</code>).</strong> The same rules as scripts. Style runs stay in the XML with their character offsets, so they do not clutter the text's diff.</p>
+<p><strong>XML (<code>*.xml</code>).</strong></p>
+<ul>
+<li>One element per line, indented with tabs. Element content and attribute values are exactly as in <code>_stack.xml</code> (escapes included); only the whitespace between elements changes. Something that was on one line, such as <code>&lt;cantModify&gt; &lt;false /&gt; &lt;/cantModify&gt;</code>, stays on one line.</li>
+<li>An element with five or more attributes (<code>shape</code>, <code>buttonMedia</code>, <code>externalcommand</code> …) is written one attribute per line.</li>
+<li><strong>Default values are not written.</strong> The table of defaults (with the order in which children and attributes are written, so that an omitted element goes back to its place when read) is fixed for text form version 1: changing it would make earlier files read as different XML. For each kind of element (parts by type, such as <code>card/part[button]</code>), a child that is almost always present (99% or more of 808 sample stacks) takes as its default the value that more than half of them have.</li>
+<li>If an element that has a default was absent in the original, it is written as <code>&lt;name hz-absent=&quot;&quot;/&gt;</code> (attributes: <code>hz-absent-attributes=&quot;…&quot;</code>).</li>
+<li><strong>Round trip.</strong> Putting the files back together gives the original XML apart from whitespace between elements. A writer assembles what it is about to write, compares it with the original, and fails rather than write a broken folder.</li>
+</ul>
+<p><strong>Values not written</strong> (they are worked out again when assembling):</p>
+<ul>
+<li><code>cardCount</code>, <code>backgroundCount</code>, <code>firstBackgroundID</code>: counted from the includes.</li>
+<li><code>modifyVersion</code>: set to the assembling application's version.</li>
+</ul>
+<p><code>listID</code>, <code>fontTableID</code>, <code>styleTableID</code>, <code>openVersion</code>, <code>firstCardID</code> and <code>nextPartId</code> <strong>are</strong> written: they do not change on save, so they do not cause conflicts.</p>
+<h3 id="ids-and-checking-after-a-merge">Ids and checking after a merge</h3>
+<p>Normalised text cannot prevent conflicts of meaning, such as two branches adding parts with the same id. Two measures handle this.</p>
+<ol>
+<li><strong>Merge-safe ids.</strong> When the stack has <code>&lt;mergeSafeIds&gt; &lt;true /&gt; &lt;/mergeSafeIds&gt;</code>, a new button, field or shape gets a random id from 1-32767 not used in its card or background, and a new card or background a random id from 10000-99999999 not used in the stack. (Unlike HyperCard, the id of a deleted part may come again.) <code>hz unpack</code> turns this on, so a stack put into git keeps it, also when saved by HyperZebra. Without it, ids are HyperCard's "next id". Two simultaneous additions to one card now get the same id with a chance of about 1 in 32767 instead of always.</li>
+<li><strong><code>hz check &lt;stack&gt;</code></strong> reports duplicate ids, includes whose file is missing or outside the stack, merge conflict markers left in files, and files nothing uses. <strong><code>hz check --fix</code></strong> (needs git) repairs the case where both branches added a part with the same id to the same card (the flag was off, or an older HyperZebra made it). Git sees the part's file as added on both sides, merges equal lines and marks only the different ones. <code>--fix</code> takes both versions from git's index (stage 2, ours; stage 3, theirs), keeps our part's id and gives theirs a free id, together with its <code>.hts</code>, its include line, its field content and <code>.txt</code>. A conflict in <code>card.xml</code> that consists only of include lines and field content is resolved by keeping both sides; an include or content that git merged into one line gets the other side's added back. "Changed on both sides" conflicts and all others are left alone (<code>check</code> reports them). References in scripts such as <code>button id 5</code> are not rewritten; their places are reported as warnings (they now point at the part that kept the id).</li>
+</ol>
+<h3 id="git-settings">Git settings</h3>
+<p><code>hz unpack</code> writes this <code>.gitattributes</code> into the folder when there is none:</p>
+<pre><code>*.hts text eol=lf diff=hypertalk
+*.txt text eol=lf
+*.xml text eol=lf
+*.png binary  (also *.jpg *.gif *.ppat *.pict *.snd *.mp3 *.wav *.aiff)</code></pre>
+<p><code>merge=union</code> is not used (it duplicates lines when reordering and adding mix). Merges are ordinary 3-way merges; what is left inconsistent is found by <code>hz check</code>. With <code>xfuncname</code> set to <code>^(on|function) </code> for the <code>hypertalk</code> diff driver, diff hunks are headed with the handler name.</p>
+<p>For people who keep <code>.hzb</code> stack files in git, <code>hz cat &lt;file.hzb&gt;</code> prints the text form as one text, usable as a textconv (<code>*.hzb diff=hzb</code>, <code>[diff &quot;hzb&quot;] textconv = hz cat</code>): diffs become readable, but merging is not possible.</p>
+<p><code>hz unpack</code> and HyperZebra also write a <code>.gitignore</code> (<code>.hzscripts.json</code>, <code>.hzconflicts/</code>) when there is none.</p>
+<h3 id="commands-and-the-application">Commands and the application</h3>
+<ul>
+<li><code>hz unpack &lt;file.hzb&gt; &lt;folder&gt;</code> and <code>hz pack &lt;folder&gt; &lt;file.hzb&gt;</code> convert between a stack file and the text form.</li>
+<li>HyperZebra opens a text form folder like a stack file: it assembles <code>_stack.xml</code> in a working folder and copies the other files (pictures, sounds, <code>Languages/</code>; not git's files). On save, on the periodic write-back and on quit it splits the working <code>_stack.xml</code> and writes <strong>only the files whose content changed</strong>. Things removed from the stack (a deleted card's folder, a removed picture) are removed from the folder. Top-level names starting with <code>.</code> (such as <code>.git</code>) are never touched. If the folder changed outside (git pull) and nothing is waiting to be written back, it is read again on the next open. A folder that still has conflict markers is not opened (the reason is shown).</li>
+<li><code>hz run</code> and <code>hz test</code> read the text form directly.</li>
+<li>Scripts are files already, so the folder itself is the workspace for external editors and the language server (manifest <code>.hzscripts.json</code>). A <code>.hts</code> saved by another editor is taken into the stack (CRLF allowed; a new file at a part's script path, such as <code>cards/&lt;id&gt;/button-7.hts</code>, becomes that part's script). If both sides changed, the stack's version is kept and the file is put in <code>.hzconflicts/</code>.</li>
+<li>A stack with a password (sealed) cannot be saved as a text form, since the form exists to make the content readable; saving it is refused.</li>
+</ul>
+</main>
+</body>
+</html>

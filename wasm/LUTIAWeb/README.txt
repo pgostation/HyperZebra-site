@@ -20,6 +20,8 @@ What it does
   as it was left (a stack that can't be modified keeps only what its scripts save with "save stack").
   File > Save a Copy... downloads the stack with its changes. index.html?reset forgets them; a new export of
   the stack starts afresh; <html data-save="off"> in index.html keeps nothing.
+- A page without the menu bar (left out at export, or hidden by the stack) has a + button at its top right:
+  it shows the menus over the card (File > Save a Copy... and the tools too) until it is pressed again.
 - The stack's own 68K external commands (XCMD/XFCN) run as 68K code: the keys they read, what they draw on the
   card, their windows over the card.
 - The stack's scripts were compiled into the player when it was exported (player-68k.wasm): the same
@@ -34,7 +36,17 @@ Not yet
 
 Files
 - index.html, player.js, worker.js, sw.js: the page and its scripts
-- player.wasm: HyperZebra's HyperTalk core, built with TeaVM
+- player.wasm: HyperZebraTalk core, built with TeaVM
 - player-68k.wasm: the same with HyperZebra's 68K Macintosh emulation, for the stack's external commands
 - wasm-gc-runtime.min.js: TeaVM's runtime (Apache License 2.0, see TeaVM-LICENSE.txt)
 - LUTIA 1.60.hzb: the stack
+- An app for phones and tablets (manifest.webmanifest, icons/, sw.js): opened in Safari or Chrome, Add to Home Screen
+  (Share > Add to Home Screen on an iPhone) puts it there with its icon; from there it opens full screen.
+  Once opened it works without the network (sw.js keeps every file of this folder: after the first visit it downloads
+  what the stack has not used yet in the background). Other exports in other folders of the same site keep their own
+  files. Put a new export of the stack on
+  the server in place of this one: the page offers it ("A new version is ready" - Reload) the next time it opens.
+  The page must come from https:// (or this computer's localhost). The stack's orientation and webDisplay say how it
+  holds the screen and opens (set them in HyperZebra before the export).
+- The Animation & Timelines extension, which the stack does not use, is left out of the player
+- The Pixel Editing extension, which the stack does not use, is left out of the player

@@ -1,0 +1,10 @@
+# HyperZebra
+
+> HyperZebra is a HyperCard clone and classic Mac application environment (macOS, Windows, Linux). Its scripting language is HyperZebraTalk: HyperCard 2.x HyperTalk plus HyperZebra's extensions.
+
+## Docs
+
+- [HyperZebraTalk syntax reference](https://pgostation.github.io/HyperZebra-site/hyperzebratalk-syntax.html): every command, function, control structure, chunk, operator, constant, object reference, message and property, one entry per form
+- [HyperZebra stack file format](https://pgostation.github.io/HyperZebra-site/hyperzebra-stack-format.html): the .hzb file (format 11): ZIP container, _stack.xml elements, versioning rules for readers and writers, text form for git (one file per card, part and script)
+- [HyperZebra usage guide](https://pgostation.github.io/HyperZebra-site/hyperzebra-guide.html): 2D games (game loop, sprites, input actions, touch, tiles, camera, particles, save data), ruby and typewriter text, background tasks and closures, the hz command line (hz run, hz test, hz movie, git text form, hz import, hz migrate, hz godot), the hz mcp server for AI assistants (with tools for the card's 3D space and shaders)
+- [Source code](https://github.com/pgostation/HyperZebra)

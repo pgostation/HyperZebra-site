@@ -1,5 +1,64 @@
-TeaVM (https://teavm.org/), Copyright Alexey Andreev and the TeaVM contributors: its class library compiled into
-player.wasm and its runtime wasm-gc-runtime.min.js are under the Apache License, Version 2.0:
+TeaVM 0.14.1 (https://teavm.org/, source: https://github.com/konsoletyper/teavm), Copyright Alexey Andreev and the
+TeaVM contributors: its class library, compiled into the player*.wasm files, and its runtime wasm-gc-runtime.min.js
+are under the Apache License, Version 2.0 (below). The rest of the players is HyperZebra's own code (MIT License).
+
+Changes HyperZebra made to TeaVM's files:
+- wasm-gc-runtime.min.js: Java exceptions take no JavaScript stack unless globalThis.hzJavaStacks is set
+  (tools/wasm-core/patch-runtime.py; the file says so in its first line).
+- java.io.File (TeaVM's org.teavm.classlib.java.io.TFile): a canonical path keeps dots at the end of a file name
+  (tools/wasm-core/WasmRewrite.java --tfile).
+- Export for Web's compiler (compiler/tool.jar, not in the players): TeaVM's org.teavm.vm.TeaVM and
+  org.teavm.backend.wasm.generate.methods.WasmGCMethodGenerator do their work on each method on several threads,
+  and org.teavm.hppc.HashContainers (TeaVM's copy of HPPC, Apache License 2.0) counts iteration seeds per thread
+  (tools/wasm-core/TeaVMPatch.java).
+
+TeaVM's NOTICE file:
+
+This product includes software developed by Alexey Andreev
+(http://teavm.org).
+
+
+This product includes software developed by The Apache Software
+Foundation (http://www.apache.org/).
+
+=============================================================================
+= NOTICE file corresponding to section 4d of the Apache License Version 2.0 =
+=============================================================================
+This product includes software developed by
+Joda.org (http://www.joda.org/).
+
+TeaVM's java.util.zip, which the players use to read PNG pictures, is built on JZlib (JCraft), under this license:
+
+JZlib 0.0.* were released under the GNU LGPL license.  Later, we have switched 
+over to a BSD-style license. 
+
+------------------------------------------------------------------------------
+Copyright (c) 2000-2011 ymnk, JCraft,Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+  1. Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+
+  2. Redistributions in binary form must reproduce the above copyright 
+     notice, this list of conditions and the following disclaimer in 
+     the documentation and/or other materials provided with the distribution.
+
+  3. The names of the authors may not be used to endorse or promote products
+     derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESSED OR IMPLIED WARRANTIES,
+INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL JCRAFT,
+INC. OR ANY CONTRIBUTORS TO THIS SOFTWARE BE LIABLE FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA,
+OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 
                                  Apache License
                            Version 2.0, January 2004

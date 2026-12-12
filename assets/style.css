@@ -127,6 +127,10 @@ html[lang="en"] .faq-answer p, html[lang="en"] .faq-answer li { font-size: 15px;
   .site-footer { display: block; padding-bottom: 30px; }
   .site-footer p { margin-bottom: 13px; }
 }
+/* Six header links stay on one row on a 375px phone. */
+@media (max-width: 420px) {
+  .header-links a, .header-links span { padding: 8px 4px; }
+}
 @media print {
   body { background: white; }
   .shell { width: 100%; }
@@ -158,4 +162,15 @@ html[lang="en"] .faq-answer p, html[lang="en"] .faq-answer li { font-size: 15px;
   .header-links { flex-wrap: wrap; }
   .app-screenshot .image-stage { padding: 8px; }
   .app-facts > div { grid-template-columns: 1fr; gap: 4px; }
+}
+/* Web stacks: each sample with a small screenshot beside its text, so the list stays short */
+.sample-entry { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-areas: "shot title" "shot body"; grid-template-rows: auto 1fr; column-gap: 28px; margin: 0 0 36px; }
+.sample-entry h3 { grid-area: title; }
+.sample-shot { grid-area: shot; margin: 6px 0 0; }
+.sample-shot img { width: 100%; border: 1px solid var(--line); border-radius: 4px; }
+.sample-body { grid-area: body; min-width: 0; }
+.sample-body > p:first-child { margin-top: 0; }
+@media (max-width: 760px) {
+  .sample-entry { display: flow-root; }
+  .sample-shot { float: right; width: 42%; max-width: 220px; margin: 6px 0 8px 14px; }
 }

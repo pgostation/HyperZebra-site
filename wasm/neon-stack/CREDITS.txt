@@ -1,0 +1,11 @@
+Neon Stack
+==========
+
+Credits
+-------
+VOICEVOX:波音リツ
+
+Assets taken in (source, licence, author)
+------------------------------------------
+VOICEVOX — VOICEVOX 利用規約・波音リツ利用規約 — 波音リツ (VOICEVOX) — 歌 (VOICEVOX ソング、波音リツ クイーン 3065) — Licenses/license-1.txt
+VOICEVOX — VOICEVOX 利用規約・波音リツ利用規約 — 波音リツ (VOICEVOX) — ハモリ (VOICEVOX ソング、波音リツ クイーン 3065) — Licenses/license-1.txt

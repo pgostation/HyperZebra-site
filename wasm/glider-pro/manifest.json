@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "hz-ec172713cf3c3b0f17098f1f",
+  "name": "Glider PRO",
+  "app": "/HyperZebra HD/Glider PRO ƒ/Glider PRO",
+  "boot": "/HyperZebra HD",
+  "cpu": "ppc",
+  "screen": {"width": 640, "height": 480},
+  "zip": "app.zip",
+  "zipFiles": 8,
+  "zipBytes": 4251334,
+  "created": "2026-12-12T23:20:11+09:00",
+  "createdBy": "HyperZebra 3.0.5"
+}

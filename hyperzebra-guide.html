@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperZebra Usage Guide</title>
+<meta name="description" content="HyperZebra usage guide: 2D games with the game loop, sprites, actions, touch, tiles, camera, particles and save data; ruby and typewriter text; background tasks, background computation and closures; the hz command line (hz run, hz test, hz movie, git text form, hz import, hz migrate, hz godot); the hz mcp server for AI assistants, with 3D and shader tools.">
+<link rel="canonical" href="https://pgostation.github.io/HyperZebra-site/hyperzebra-guide.html">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1b1b1b;--muted:#666;--code:#f3f2ee;--line:#ddd}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--fg:#e8e8e8;--muted:#9a9a9a;--code:#232323;--line:#333}}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,sans-serif;max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.6em}h2{margin-top:2em;border-bottom:1px solid var(--line)}h3{margin-top:1.6em}h4{margin-top:1.4em}
+pre{background:var(--code);padding:8px 10px;overflow-x:auto}
+code{font:13px/1.45 ui-monospace,Menlo,monospace}p code,li code,td code{background:var(--code);padding:0 3px}
+.table{overflow-x:auto}table{border-collapse:collapse;margin:.6em 0}th,td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+.note{color:var(--muted)}nav li.l3{margin-left:1.2em}nav ul{padding-left:1.2em}
+</style>
+</head>
+<body>
+<main>
+<h1>HyperZebra usage guide</h1>
+<p class="note">How to use parts of <a href="https://github.com/pgostation/HyperZebra">HyperZebra</a> that go beyond HyperCard: 2D games (game loop, sprites, input, tiles, camera, particles, save data), ruby and typewriter text, background tasks and closures, the <code>hz</code> command line (running stacks, unit tests, movies, git, game engine assets, Godot projects) and the <code>hz mcp</code> server for AI assistants (scripts, playing, the card's 3D space and shaders). Generated from the HyperZebra sources and meant mainly for AI tools. See also the <a href="hyperzebratalk-syntax.html">HyperZebraTalk syntax reference</a> and the <a href="hyperzebra-stack-format.html">stack file format</a>. Generated 2026-12-12.</p>
+<nav aria-label="Contents"><h2 id="contents">Contents</h2>
+<ul>
+<li class="l2"><a href="#sprites-and-the-game-loop">Sprites and the game loop</a></li>
+<li class="l3"><a href="#game-loop">Game loop</a></li>
+<li class="l3"><a href="#save-data">Save data</a></li>
+<li class="l3"><a href="#measuring-game-monitor">Measuring (Game Monitor)</a></li>
+<li class="l3"><a href="#inspecting-while-playing-play-in-the-ide">Inspecting while playing (Play in the IDE)</a></li>
+<li class="l3"><a href="#sprites">Sprites</a></li>
+<li class="l3"><a href="#making-things-while-playing-spawn">Making things while playing (spawn)</a></li>
+<li class="l3"><a href="#tile-layers">Tile layers</a></li>
+<li class="l3"><a href="#2d-camera">2D camera</a></li>
+<li class="l3"><a href="#particles">Particles</a></li>
+<li class="l3"><a href="#ruby-and-typewriter-text-message-windows">Ruby and typewriter text (message windows)</a></li>
+<li class="l3"><a href="#editing">Editing</a></li>
+<li class="l3"><a href="#box2d">Box2D</a></li>
+<li class="l3"><a href="#exporting-to-openxtalk">Exporting to OpenXTalk</a></li>
+<li class="l2"><a href="#background-tasks-background-computation-and-closures">Background tasks, background computation and closures</a></li>
+<li class="l3"><a href="#background-tasks-and-http">Background tasks and HTTP</a></li>
+<li class="l3"><a href="#background-computation-start-task-function">Background computation (start task function)</a></li>
+<li class="l3"><a href="#closures">Closures</a></li>
+<li class="l2"><a href="#command-line-hz-run-hz-test-hz-movie-hz-unpack-pack-cat-check-hz-import-hz-migrate-hz-godot">Command line (hz run, hz test, hz movie, hz unpack/pack/cat/check, hz import, hz migrate, hz godot)</a></li>
+<li class="l3"><a href="#how-it-runs">How it runs</a></li>
+<li class="l3"><a href="#hz-run">hz run</a></li>
+<li class="l3"><a href="#hz-test">hz test</a></li>
+<li class="l3"><a href="#hz-import-game-engine-assets">hz import (game engine assets)</a></li>
+<li class="l3"><a href="#hz-unpack-pack-cat-check-the-text-form-for-git">hz unpack / pack / cat / check (the text form for git)</a></li>
+<li class="l3"><a href="#hz-migrate-old-stacks-to-the-current-format">hz migrate (old stacks to the current format)</a></li>
+<li class="l3"><a href="#hz-godot-godot-4-projects-and-back">hz godot (Godot 4 projects and back)</a></li>
+<li class="l3"><a href="#hz-movie-run-scripts-and-export-a-movie">hz movie (run scripts and export a movie)</a></li>
+<li class="l3"><a href="#downloads">Downloads</a></li>
+<li class="l3"><a href="#not-available-yet">Not available yet</a></li>
+<li class="l2"><a href="#ai-assistants-hz-mcp-the-mcp-server">AI assistants (hz mcp: the MCP server)</a></li>
+<li class="l3"><a href="#setting-it-up">Setting it up</a></li>
+<li class="l3"><a href="#tools">Tools</a></li>
+<li class="l3"><a href="#safety-rules">Safety rules</a></li>
+<li class="l3"><a href="#how-stacks-run-as-in-hz-run">How stacks run (as in hz run)</a></li>
+<li class="l3"><a href="#not-available-yet-2">Not available yet</a></li>
+</ul></nav>
+<h2 id="sprites-and-the-game-loop">Sprites and the game loop</h2>
+<p>How to make 2D games in HyperZebra. The sample stack is <code>samples/Sprite Shooter.hzb</code>.</p>
+<p>The words in this document (<code>sprite</code>, <code>spawn</code>, <code>template2D</code> …) work in stacks made in HyperZebra (compatibility level <code>hz1</code>). In stacks converted from HyperCard, <code>sprite</code> can still be used as a variable name and the like.</p>
+<h3 id="game-loop">Game loop</h3>
+<p>Write <code>stepFrame</code> in the card script and the engine sends it 60 times a second (<code>stepRate</code>). Scripts do not need their own loop.</p>
+<pre><code>on openCard
+  set the stepRate of this card to 60
+end openCard
+
+on stepFrame dt          -- dt is the length of one frame in seconds (0.016667 at 60)
+  if keyHeld(&quot;left&quot;) then subtract 300 * dt from x
+end stepFrame</code></pre>
+<ul>
+<li>The loop runs only on cards that have sprites, cards whose 3D space has nodes, and cards whose <code>stepRate</code> was set.</li>
+<li>The screen is locked during a frame and drawn once at its end (no need for <code>lock screen</code>).</li>
+<li>The order within one frame: read input → <code>stepFrame</code> (sprites and 3D nodes, then the card) → move by <code>velocity</code> → physics (Box2D, 3D) → hit messages → delete things that left the screen → draw.</li>
+<li>The loop stops while a tool other than Browse is chosen. <code>pause game</code> / <code>resume game</code> stop and restart it (the card gets <code>gamePaused</code> / <code>gameResumed</code>). <code>the gamePaused</code>, <code>the frameCount</code> and <code>the gameTime</code> tell the state.</li>
+<li>It stops while the window is in the back (the stack's <code>pauseWhenInactive</code>, default true).</li>
+</ul>
+<h4 id="input">Input</h4>
+<p>Values are read at the start of the frame; anywhere in the frame they give the same answer.</p>
+<div class="table"><table>
+<thead><tr><th>Function</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>keyHeld(key)</code></td><td>true while the key is down</td></tr>
+<tr><td><code>keyPressed(key)</code> / <code>keyReleased(key)</code></td><td>pressed / released in this frame</td></tr>
+<tr><td><code>mouseHeld()</code> / <code>mousePressed()</code> / <code>mouseReleased()</code></td><td>the mouse button</td></tr>
+<tr><td><code>the frameMouseLoc</code></td><td>the mouse position at the start of the frame</td></tr>
+</tbody></table></div>
+<p>Gamepad: the button of <code>padHeld(button)</code>, <code>padPressed(button)</code> and <code>padReleased(button)</code> is a number 1-32 ("button N" in the settings) or the d-pad's <code>&quot;up&quot;</code> <code>&quot;down&quot;</code> <code>&quot;left&quot;</code> <code>&quot;right&quot;</code>. <code>padAxis(&quot;x&quot;)</code> gives an axis of a stick or trigger (<code>x</code> <code>y</code> <code>z</code> <code>rx</code> <code>ry</code> <code>rz</code> <code>lt</code> <code>rt</code>) as -1 to 1. Browsers read pads too (Gamepad API). A key pressed and released between two frames still counts as <code>keyPressed</code> in the next frame.</p>
+<p>Keys are names such as <code>&quot;left&quot;</code> <code>&quot;up&quot;</code> <code>&quot;right&quot;</code> <code>&quot;down&quot;</code> <code>&quot;space&quot;</code> <code>&quot;return&quot;</code> <code>&quot;escape&quot;</code> <code>&quot;shift&quot;</code>, a single character such as <code>&quot;a&quot;</code>, or the same numbers as <code>the keysDown</code>. Arrow keys go to the next card as in HyperCard unless handled, so game cards should have an empty <code>on arrowKey</code> / <code>end arrowKey</code>.</p>
+<h4 id="actions-keys-pads-and-touch-read-together">Actions (keys, pads and touch read together)</h4>
+<p>Reading input by <strong>action name</strong> ("jump", "ok") makes the same script work with the keyboard, a gamepad and the touch controls.</p>
+<pre><code>on stepFrame dt
+  put actionVector(&quot;move&quot;) into v          -- arrows, WASD, d-pad, stick; length at most 1, also diagonally
+  add item 1 of v * 300 * dt to x
+  if actionPressed(&quot;ok&quot;) then jump         -- Space, Z, Return, pad 1
+end stepFrame</code></pre>
+<div class="table"><table>
+<thead><tr><th>Function</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>actionHeld(action)</code></td><td>true while any of its bindings is down</td></tr>
+<tr><td><code>actionPressed(action)</code> / <code>actionReleased(action)</code></td><td>pressed / released in this frame</td></tr>
+<tr><td><code>actionAxis(action)</code></td><td>an axis action (<code>move x</code> …) as -1 to 1</td></tr>
+<tr><td><code>actionVector(action)</code></td><td>two axes (<code>move</code>: <code>move x</code> and <code>move y</code>) as <code>x,y</code>, length at most 1</td></tr>
+<tr><td><code>the actionDevice</code></td><td>the input used last: <code>keyboard</code> <code>pad</code> <code>mouse</code> <code>touch</code></td></tr>
+</tbody></table></div>
+<p><strong>Standard actions</strong> work without being defined: <code>left</code> <code>right</code> <code>up</code> <code>down</code> (arrows, <code>a d w s</code>, d-pad, stick), <code>move x</code> <code>move y</code> (those in pairs), <code>ok</code> (Space, Z, Return, pad 1), <code>cancel</code> (X, Escape, Backspace, pad 2), <code>start</code> (P, pad 10).</p>
+<p>A stack's own actions are lines of the stack's <code>actions</code> property, one per action (the same name replaces a standard one). Objects ▸ <strong>Actions…</strong> edits them: press <strong>Add a Key or Button</strong>, then a key or pad button, to add a binding. Actions being pressed show in bold, so they can be tried on the spot.</p>
+<pre><code>set the actions of this stack to &quot;jump: space, k, pad 1, touch, &quot; &amp; quote &amp; &quot;Jump&quot; &amp; quote</code></pre>
+<div class="table"><table>
+<thead><tr><th>Binding</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>space</code> <code>z</code> <code>left</code></td><td>a key (the names of <code>keyHeld</code>)</td></tr>
+<tr><td><code>left right</code> <code>a d</code></td><td>two keys as one axis (first negative, second positive)</td></tr>
+<tr><td><code>pad 1</code>-<code>pad 32</code>, <code>pad up</code> …</td><td>a pad button, the d-pad</td></tr>
+<tr><td><code>pad x</code> / <code>pad x+</code> <code>pad x-</code> / <code>pad lt</code></td><td>a pad axis (dead zone 0.2) / one half of it / a trigger</td></tr>
+<tr><td><code>pad left right</code></td><td>two pad buttons as one axis</td></tr>
+<tr><td><code>mouse</code></td><td>the mouse button</td></tr>
+<tr><td><code>touch</code></td><td>shown on the touch controls (see "Touch")</td></tr>
+<tr><td><code>&quot;label&quot;</code></td><td>the name shown on the touch controls and in help</td></tr>
+</tbody></table></div>
+<p>An unknown action name is an error (the script editor warns too). In a stack whose scripts read the pad through actions, the desktop's "gamepad as keys and mouse" is turned off for that stack (the Individual Stack Settings can turn it back on).</p>
+<h4 id="players-changing-the-bindings">Players changing the bindings</h4>
+<p>Players can choose their own keys and buttons on top of the author's. The author's <code>actions</code> do not change; the player's bindings are kept outside the stack (they survive a new version of the stack).</p>
+<ul>
+<li>Desktop: File ▸ <strong>Individual Stack Settings…</strong> ▸ <strong>Game Controls…</strong>. Choose an action and type a binding, or use <strong>Add a Key or Button</strong>. <strong>As the Stack Has It</strong> goes back to the author's bindings.</li>
+<li>Browser (Web export): games that read actions show a controls button at the top left of the page. "+" and then a key or controller button adds a binding; "↺" resets. They are kept in that browser.</li>
+<li>Scripts: <code>the playerActions of this stack</code> (the player's bindings, one <code>name: bindings</code> per line) reads and sets them, for an in-game settings screen. Whether an action is on the touch controls (<code>touch</code>) and its label stay the author's.</li>
+</ul>
+<h4 id="touch">Touch</h4>
+<p>When the web player is opened on a touch screen (phone, tablet), <strong>touch controls</strong> appear: the actions that have <code>touch</code> among their bindings and that the scripts read. Directions (<code>move</code>, <code>left</code> … <code>down</code>, axis actions) become one stick on the left, others buttons on the right (up to 6, with labels). They sit left and right of the card on a wide screen and below it on a tall one. A game that reads <code>actionVector(&quot;move&quot;)</code> and <code>actionPressed(&quot;ok&quot;)</code> gets a stick and an "OK" button without any setting.</p>
+<pre><code>set the touchControls of this stack to &quot;move, jump, fire&quot;   -- which actions to show (default auto)
+set the touchControls of card &quot;Menu&quot; to &quot;none&quot;              -- none on this card (empty: the stack&#x27;s)
+set the touchFeedback of this stack to false                -- no vibration on button presses</code></pre>
+<p>Fingers can be read directly. The first finger is still the mouse (clicks, <code>mouseDown</code>).</p>
+<div class="table"><table>
+<thead><tr><th>Word</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>the touches</code></td><td>the fingers touching, one per line: <code>number,h,v</code></td></tr>
+<tr><td><code>touchLoc(number)</code></td><td>that finger's position</td></tr>
+<tr><td><code>on touchStart number</code> / <code>touchMove</code> / <code>touchEnd</code></td><td>a finger touched, moved, lifted; sent to the part or sprite it first touched (else the card)</td></tr>
+</tbody></table></div>
+<p>The desktop has no touch: while the mouse button is down, <code>the touches</code> answers it as finger 1 (no messages are sent). In a browser, <code>index.html?touch=1</code> shows the touch controls on any screen (<code>?touch=0</code> hides them).</p>
+<h3 id="save-data">Save data</h3>
+<p>Game progress, best scores and settings can be kept apart from the stack. They survive a new version of the game, moving it, and exporting it to the web again.</p>
+<pre><code>on gameOver
+  if score &gt; the savedValue of &quot;best&quot; then set the savedValue of &quot;best&quot; to score
+end gameOver</code></pre>
+<div class="table"><table>
+<thead><tr><th>Word</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>the savedValue of name</code></td><td>a value in the current slot (empty if none); <code>set the savedValue of name to value</code> writes it. Arrays allowed</td></tr>
+<tr><td><code>the saveData</code></td><td>the whole current slot as an array; <code>set the saveData to array</code> replaces it</td></tr>
+<tr><td><code>the saveSlot</code></td><td>the current slot (default <code>1</code>); <code>set the saveSlot to &quot;2&quot;</code> switches</td></tr>
+<tr><td><code>the saveSlots</code></td><td>the slots, one per line: <code>name,time written (seconds),version</code>, newest first</td></tr>
+<tr><td><code>save game</code></td><td>writes now (otherwise a second after a change); if it cannot, <code>the result</code> says why</td></tr>
+<tr><td><code>delete save slot name</code> / <code>copy save slot name to name</code></td><td>delete or copy a slot</td></tr>
+<tr><td><code>the saveId of this stack</code></td><td>the name the saves are kept under (made from the stack's name on first use and kept in the stack)</td></tr>
+<tr><td><code>the saveVersion of this stack</code> / <code>on saveDataUpgrade oldVersion</code></td><td>raise the version when the shape of the save changes; opening an older slot sends this to the stack</td></tr>
+</tbody></table></div>
+<ul>
+<li>Where: on the desktop, HyperZebra's own folder (on macOS <code>~/Library/Application Support/HyperZebra/Saves/</code>); on the web, that browser (IndexedDB). Writes go to another name first and the previous save is kept, so a crash while writing leaves the last save.</li>
+<li><strong><code>set the keepChanges of this stack to false</code></strong>: changes made while playing are not written to the stack (only the author's edits and <code>save stack</code> are). The stack always starts as distributed; the player's progress lives only in the save data.</li>
+<li><strong>Viewing and moving saves</strong>: desktop File ▸ <strong>Save Data…</strong> (also a button in Individual Stack Settings): the slots of the current stack, export (.json), import, delete, open the folder. In a web export, stacks that use save words get a "Save" button at the top left of the page that does the same for that browser's saves (import an exported .json to move them to another computer).</li>
+<li>When exporting to OpenXTalk, the save words are rewritten as small functions.</li>
+</ul>
+<h3 id="measuring-game-monitor">Measuring (Game Monitor)</h3>
+<p>What each frame spends its time on can be watched while playing.</p>
+<ul>
+<li><strong>Go ▸ Game Monitor…</strong> (desktop): a bar chart of the last 300 frames at the top, coloured by stage (input, stepFrame, sprites, physics, hits, off-screen, drawing), with a red dotted line at 16.7 ms (60 fps). Clicking a bar shows that frame's breakdown. Below: fps, average and longest frame, frames over 16.7 ms, sprite count (spawned ones too), 3D nodes, memory. The table lists the handlers that ran, most time first (calls, total, self time, average, longest, object; handlers of templates summed per template). Double-click a row to open that handler in the script editor.</li>
+<li>Buttons: pause/resume, <strong>Step</strong> (one frame of a paused game), reset, show on the card, 3D breakdown…, export… (TSV). Counting happens only while the window is open; a closed monitor does not slow the game.</li>
+<li><strong><code>set the showStats of this stack to true</code></strong> shows <code>60 fps  4.2 ms  sprites 312</code> at the top right of the card (desktop and web; not part of the card picture). It is saved with the stack. On the web, <code>?stats=1</code> in the page address shows it too.</li>
+<li>Handlers inside loops that the compiler turned into one WebAssembly loop do not appear in the table.</li>
+</ul>
+<h3 id="inspecting-while-playing-play-in-the-ide">Inspecting while playing (Play in the IDE)</h3>
+<p>Things in a running game can be viewed and changed without stopping it (desktop).</p>
+<ul>
+<li><strong>Browse</strong> in the IDE's top strip, or <strong>Go ▸ Play in the IDE</strong>: the Browse tool is chosen and the IDE stays open. The game runs in the card pane and the right pane becomes <strong>Running Objects</strong>. Choosing a tool goes back to editing.</li>
+<li>The tree: the card (and its parts), the background (and its parts), sprites, <strong>spawned objects as one node per template</strong> (the count and the first 200), 3D nodes, global variables.</li>
+<li>The table: the selected object's properties, read again 10 times a second; changed values are highlighted yellow for a moment. A value typed in is set on the object before the next frame (the game keeps running). Global variables can be changed the same way.</li>
+<li><strong>Pick</strong>: while it is on, clicking a sprite or part on the card selects it (the game does not get the click). The selection has a pink frame on the card.</li>
+<li>When a selected spawned object is deleted, the pane says so and offers to select another one from the same template.</li>
+<li>Pause and <strong>Step</strong> work as in the Game Monitor; the second tab is the Game Monitor, counting only while it is shown.</li>
+<li>Saving in the script editor while playing says the script changed "from the next frame" (the new script runs from its next call).</li>
+</ul>
+<h3 id="sprites">Sprites</h3>
+<p>Light pictures that are not parts (buttons, fields, shapes). Many can move fast; they are drawn together above the card picture and below the parts.</p>
+<pre><code>create sprite &quot;Ship&quot; from icon &quot;ship&quot;       -- from an icon (the new sprite is it)
+create sprite &quot;Cloud&quot; from animation &quot;cloud&quot; -- from an animation resource
+set the loc of sprite &quot;Ship&quot; to 240, 560
+set the velocity of sprite &quot;Cloud&quot; to -20, 0 -- pixels a second</code></pre>
+<ul>
+<li>References: <code>sprite &quot;name&quot;</code>, <code>sprite 2</code>, <code>sprite id 7</code>, <code>card sprite …</code>, <code>bkgnd sprite …</code>.</li>
+<li>Main properties: <code>loc</code> (the centre, fractions allowed), <code>width</code> <code>height</code>, <code>rotation</code>, <code>scale</code>, <code>flipH</code> <code>flipV</code>, <code>opacity</code>, <code>blendingMode</code> (<code>add</code> adds its colours to what is under it, a light; <code>multiply</code> darkens it, a shadow; also <code>screen</code> <code>darken</code> <code>lighten</code> <code>difference</code>), <code>visible</code>, <code>depth</code> (larger is in front), <code>icon</code>, <code>animation</code>, <code>frame</code>, <code>animationRate</code>, <code>looping</code>, <code>fill</code> (the colour when there is no picture), <code>velocity</code>, <code>group</code> (several separated by commas), <code>hitBox</code>, <code>hitTest</code> (<code>box</code>/<code>pixels</code>), <code>pickable</code>, <code>offscreen</code> (<code>delete</code>: deleted when it leaves the screen).</li>
+<li>A part of the picture and its colours: <code>region</code> (the part of the picture drawn, <code>left,top,right,bottom</code>: one frame of a sprite sheet; empty: all of it), <code>tint</code> (a colour the picture is multiplied by), <code>keyColor</code> (colours taken out of the picture, one a line, up to 8: a sheet on a plain or checked background), <code>keyTolerance</code> (how near to one a pixel goes, 0-255) and <code>keyFeather</code> (over how much more it comes back, 0-255: soft edges). ``<code> set the keyColor of sprite &quot;Hero&quot; to &quot;246,8,246&quot;   -- the magenta background goes set the keyTolerance of sprite &quot;Hero&quot; to 20 set the keyFeather of sprite &quot;Hero&quot; to 24 </code>``</li>
+<li>Mouse: sprites get <code>mouseDown</code> / <code>mouseUp</code> / <code>mouseDoubleClick</code> and <code>mouseEnter</code> / <code>mouseWithin</code> / <code>mouseLeave</code>. <code>the clickSprite</code> is the one clicked last.</li>
+<li>Timelines: in the timeline editor, sprites take motions of position, rotation, scale, opacity and visibility like parts.</li>
+<li>The card's <code>spriteLayer</code> (how many of the card's parts are below the sprites; 0: below all of them) and <code>spriteScroll</code> (shifts the whole layer).</li>
+<li>Camera: the card's <code>spriteZoom</code> (the layer's scale, 0.1-10), <code>spriteFollow</code> (every frame, scroll the layer so that this sprite is in the middle of the card, or of <code>spriteFollowRect</code>; a name or <code>sprite id n</code>, empty to stop), <code>spriteBounds</code> (<code>left,top,right,bottom</code>: the edges the view keeps to while following, so nothing outside the stage shows), <code>spriteFollowRect</code> (the part of the card the scene shows in, as <code>left,top,right,bottom</code> in card pixels; empty: the whole card; see "2D camera").</li>
+<li>Finding: <code>spritesAt(h, v)</code>, <code>spritesIn(left, top, right, bottom)</code>, <code>spritesOf(&quot;group&quot;)</code>, <code>nearestSprite(h, v, &quot;group&quot;)</code>. <code>spritesAt</code> takes a point of the card (as <code>the clickLoc</code> gives it) and finds sprites whose <code>pickable</code> is false too; <code>spritesIn</code> and <code>nearestSprite</code> take points of the stage (<code>stageLoc(the clickLoc)</code>), which differ once the layer is scrolled or zoomed.</li>
+<li>Hits: <code>spriteHits(the long id of sprite &quot;Ship&quot;)</code>, <code>spritesTouch(a, b)</code>. Pass sprites to functions by long id. With <code>hitShape</code> set to <code>circle</code>, hits use the largest circle inside the hit box (<code>spriteHit</code> too).</li>
+<li><code>the number of sprites</code> (the card's and the background's together; <code>the number of card sprites</code>, <code>… bkgnd sprites</code> for one of them), <code>duplicate sprite …</code>, <code>delete sprite …</code>. <code>sprite 3</code> counts the card's sprites first, then the background's, so <code>repeat with i = 1 to the number of sprites</code> reaches them all.</li>
+</ul>
+<h3 id="making-things-while-playing-spawn">Making things while playing (spawn)</h3>
+<pre><code>spawn sprite from template2D &quot;Enemy&quot; at random(440), -20
+set the velocity of it to 0, 120
+spawn model3D from template3D &quot;Rock&quot; at 0, 0, -10
+spawn model3D &quot;Ball&quot; at 0, 1, -4            -- a box: set the primitive of it to &quot;sphere 0.5,24,12&quot;
+spawn model3D from mesh on model3D &quot;Ship&quot;    -- an empty mesh in Ship (built with set the vertices …)
+spawn light3D &quot;Lamp&quot; at 0, 3, 0
+spawn button from card button &quot;Hp&quot; at 100, 40</code></pre>
+<ul>
+<li>What <code>spawn</code> makes is <strong>never saved</strong> and is gone when the card is left. It gets <code>spawned</code> right after it is made.</li>
+<li>Deleting: <code>delete sprite …</code> (it gets <code>despawned</code> first), <code>delete spawned</code> (everything spawned on this card), <code>delete sprites of group &quot;shot&quot;</code>.</li>
+<li>At most 20,000 per card (the stack's <code>spawnLimit</code> changes it to 1-1,000,000).</li>
+</ul>
+<h4 id="templates-template2d">Templates (template2D)</h4>
+<pre><code>create template2D &quot;Enemy&quot; from sprite &quot;Enemy&quot;   -- the look and the script become a template
+spawn sprite from template2D &quot;Enemy&quot;            -- make sprites from it</code></pre>
+<p>A template's script runs for every sprite made from it (<code>me</code> is that sprite). Changing the script changes them all.</p>
+<h4 id="hit-messages">Hit messages</h4>
+<pre><code>set the hitGroups of this card to &quot;shot:enemy,player:enemy&quot;</code></pre>
+<p>When sprites of the paired groups start to overlap, both get <code>spriteHit otherLongId</code>; when they part, <code>spriteHitEnd</code>. Hits with a sprite deleted by an earlier <code>spriteHit</code> in the same frame are not reported.</p>
+<pre><code>on spriteHit other
+  if the group of other is &quot;shot&quot; then
+    delete other
+    delete me
+  end if
+end spriteHit</code></pre>
+<h3 id="tile-layers">Tile layers</h3>
+<p>Floors, walls and coins of a map can be a <strong>tile layer</strong> instead of hundreds of sprites. A stack's <strong>tileset</strong> cuts one picture into equal tiles (numbered 1, 2, 3 … from the top left; 0 is "no tile"); a card's or background's <strong>tile layer</strong> is a table of tile numbers. Tile layers are drawn in the sprite layer in <code>depth</code> order and move with <code>spriteScroll</code>, <code>spriteZoom</code> and <code>spriteFollow</code> (at the same <code>depth</code> a tile layer is below sprites).</p>
+<pre><code>create tileset2D &quot;Blocks&quot; from picture &quot;blocks&quot; with size 32,32   -- the picture is an icon (name or id)
+set the solid of tile 1 of tileset2D &quot;Blocks&quot; to true             -- a wall on all sides
+set the platform of tile 4 of tileset2D &quot;Blocks&quot; to true          -- a thin floor, stood on from above only
+set the type of tile 5 of tileset2D &quot;Blocks&quot; to &quot;coin&quot;            -- the kind spriteHitTile reports
+set the frames of tile 5 of tileset2D &quot;Blocks&quot; to &quot;5,6,7,6&quot;       -- an animated tile (rate: frames a second, default 8)
+create tileLayer2D &quot;Ground&quot; with tileset2D &quot;Blocks&quot; size 120,20   -- columns, rows (the new layer is it)
+set the tile of cell 3,10 of tileLayer2D &quot;Ground&quot; to 1            -- cells count from 0 (column, row)
+set the tile of cells 0,19 to 119,19 of tileLayer2D &quot;Ground&quot; to 1 -- a range at once
+set the cells of tileLayer2D &quot;Ground&quot; to tileMapFromText(card field &quot;Map&quot;, &quot;#=1,-=4,o=5&quot;)</code></pre>
+<p>While playing, <code>spawn tileset2D</code> and <code>spawn [card|bkgnd] tileLayer2D</code> take the same words as <code>create</code> and make one that is not saved and goes when the card is left (as <code>spawn sprite</code>):</p>
+<pre><code>spawn tileset2D &quot;Rocks&quot; from picture &quot;rocks&quot; with size 16,16
+spawn tileLayer2D &quot;Rubble&quot; with tileset2D &quot;Rocks&quot; size 40,10</code></pre>
+<ul>
+<li>Tileset properties: <code>picture</code>, <code>tileSize</code>, <code>spacing</code>, <code>margin</code>, <code>tileCount</code>, <code>columns</code>. Tile properties: <code>solid</code>, <code>platform</code>, <code>type</code>, <code>frames</code>, <code>rate</code>, and any of the author's own (<code>the uWorth of tile 5 of tileset2D &quot;Blocks&quot;</code>).</li>
+<li>Tile layer properties: <code>tileset</code>, <code>size</code> (columns,rows), <code>origin</code> (the stage position of its top left), <code>depth</code>, <code>opacity</code>, <code>visible</code>, <code>cells</code> (the whole table as CSV, one line a row), <code>cellSize</code>, <code>rect</code>. Cells: <code>the tile of cell c,r of …</code> (flips in the top three bits, as in Tiled), <code>type</code>, <code>solid</code>, <code>platform</code>, <code>rect</code>, <code>loc</code>.</li>
+<li>Functions (points are stage coordinates; without a layer, the frontmost visible layer with a tile there): <code>tileAt(h, v [, layer])</code>, <code>tileTypeAt(h, v)</code>, <code>solidAt(h, v)</code>, <code>cellAt(h, v)</code> (<code>column,row</code>), <code>cellRect(column, row [, layer])</code>, <code>tileMapFromText(textMap, &quot;#=1,-=2&quot;)</code>.</li>
+<li>Collisions: with a sprite's <code>tileCollide</code> set to <code>solid</code>, the game loop stops it at <code>solid</code> tiles when moving it by <code>velocity</code> (horizontal first, then vertical) and lets it land on <code>platform</code> tiles only when falling onto them from above; the speed in the blocked direction becomes 0. <code>the tileContacts</code> lists the sides touched in the previous frame (of <code>left,right,top,bottom</code>). Entering a tile that has a <code>type</code> sends the sprite <code>spriteHitTile kind, column, row, layerName</code> once (again after leaving and entering). Invisible layers count for collisions (collision-only layers).</li>
+</ul>
+<pre><code>on spriteHitTile kind, c, r
+  if kind is &quot;coin&quot; then
+    set the tile of cell c, r of tileLayer2D &quot;Ground&quot; to 0
+    add 1 to gCoins
+  end if
+end spriteHitTile</code></pre>
+<ul>
+<li>Drawing: a layer is drawn as chunks of about 256 pixels, and only chunks whose cells changed are drawn again; even maps of tens of thousands of cells draw only what is on screen.</li>
+<li>Imported maps from Tiled (.tmx), LDtk (.ldtk), Godot and Unity become tile layers in HyperZebra stacks (tilesets become icons and tilesets, objects become collision-only sprites, LDtk IntGrids invisible layers with the value names as <code>type</code>, and <code>spriteBounds</code> the map's size). To draw them into the card picture instead, use the import window's option for that, <code>importAssets3D &quot;…&quot; with baked maps</code>, or <code>hz import --baked</code>. Isometric maps and tilesets made of separate pictures are always drawn into the picture.</li>
+</ul>
+<h4 id="the-tile-tool-ide">The Tile tool (IDE)</h4>
+<p>The IDE's <strong>Tile</strong> tool paints a card's tile layers with a tileset's tiles. While it is chosen the game clock stops and the right pane shows, from top to bottom: tileset, palette, terrains, layers, tile properties. While editing the background it paints the background's layers.</p>
+<ul>
+<li>Sub-tools (keys): pen (B), rectangle (U), fill (F), eraser (E), eyedropper (I), select (S). The right button or Option is always the eyedropper. A range dragged in the palette becomes the stamp, which pen and rectangle repeat (cells with 0 are not placed).</li>
+<li>Selection: drag to select, drag inside to move. Edit menu Copy, Cut, Paste, Clear and Select All act on it. X flips it left-right, Y up-down, Z turns it 90° clockwise (the stamp when nothing is selected). Delete clears it.</li>
+<li>View: Space or middle-button drag pans; the wheel scrolls (Shift: sideways); ⌘ (Ctrl) + wheel or = / − zooms; 0 goes back to the card's view (the card's <code>spriteScroll</code> and <code>spriteZoom</code> do not change). G shows the grid, H the collisions (solid red, platform blue). The camera's view (orange dotted) and <code>spriteBounds</code> (grey dotted) are drawn. Layers not being painted are faded.</li>
+<li>Undo: one drag is one step; only changed cells are remembered, so large maps stay light. Creating, deleting, renaming and resizing layers and tilesets can be undone.</li>
+<li>Tilesets: "…" for new tileset, picture, tile size, name, delete. The picture is one of the stack's icons, colour icons, PICTs or PNGs, or a PNG file copied into the stack's folder.</li>
+<li>Layers: the list (front on top) with an eye for visibility and a lock that stops painting (<code>locked</code>); double-click to rename; + − ▲ ▼ and "…" (name, size, use the selected tileset); opacity.</li>
+<li>Tile properties: Solid, Platform, Type, Frames and Rate of the tile selected in the palette, and other properties (<code>name: value</code>, one per line). The palette marks solid, platform and animated tiles.</li>
+<li>Terrains (autotiles): select 16 or 47 tiles in the palette and press the terrain "+". While a terrain is chosen, pen, rectangle and fill paint the terrain and fix up the neighbouring cells to matching tiles (the eraser too). 16 looks at the four sides (up 1, right 2, down 4, left 8: tiles for sums 0-15); 47 also at the corners (up 1, up-right 2, right 4, down-right 8, down 16, down-left 32, left 64, up-left 128; a corner counts only when both sides next to it are the same terrain; the 47 remaining values, smallest first, give the tile order). Outside the layer counts as the same terrain. Scripts read <code>the terrains of tileset2D</code> (one <code>name|16 or 47|tile,tile,…</code> per line).</li>
+<li>In Play in the IDE, the Running Objects tree shows tile layers and the clicked cell (tile number, type, solid).</li>
+</ul>
+<h3 id="2d-camera">2D camera</h3>
+<p>How <code>spriteFollow</code> follows is set by card properties (all saved).</p>
+<pre><code>set the spriteFollow of this card to &quot;Hero&quot;
+set the spriteFollowLag of this card to 0.85   -- follows with a delay (0-0.99, 0 is at once)
+set the spriteDeadzone of this card to 64, 32  -- no movement inside this width and height round the middle
+set the spriteLookAhead of this card to 0.3, 0 -- looks ahead by speed × seconds in the direction of travel
+set the spritePixelSnap of this card to false  -- draw at fractional positions (default true)
+set the spriteFollowRect of this card to 16, 72, 736, 600 -- the scene&#x27;s part of the card (beside a panel)</code></pre>
+<ul>
+<li>The lag closes (1 − lag) of the remaining distance every 1/60 second, so it behaves the same at any frame length. <code>spriteBounds</code> applies after lag and dead zone. With <code>spritePixelSnap</code> true the scroll is aligned to screen pixels (no seams between tiles).</li>
+<li><code>spriteFollowRect</code> is for a scene shown in part of the card, beside a panel of buttons and fields: the followed sprite is kept in its middle (not the card's), the dead zone is round that middle, and <code>spriteBounds</code> keep that part inside them, so the world's edges come to its edges at any zoom. It does not clip drawing: put the panel's parts over the sprite layer (<code>spriteLayer</code>) or draw a frame round it. Empty (the default) is the whole card.</li>
+</ul>
+<h4 id="shaking">Shaking</h4>
+<pre><code>shake camera                           -- 8 pixels, 0.3 seconds
+shake camera 12 for 0.5 seconds        -- strength and time (ticks and milliseconds too)
+shake card 6 for 20 ticks with frequency 30 and rotation 2
+stop shaking camera</code></pre>
+<ul>
+<li><code>shake camera</code> shakes only the sprite layer (tile layers, picture layers, sprites); <code>shake card</code> the whole card. The strength falls to 0 with the square of the remaining time; the motion is smooth noise from a fixed seed, so replays, movie export and browsers shake the same way.</li>
+<li>Shaking again while shaking uses the larger of the remaining and new strength and the longer of the remaining and new time.</li>
+<li>Only the drawing moves: <code>spriteScroll</code>, hits, clicks and <code>stageLoc</code> answer as if nothing shook. It runs on the game clock, so it stops while the game is paused. <code>the cameraShake of this card</code> is the current offset (<code>x,y</code>, plus the angle when rotating).</li>
+<li>Players can turn shaking off: on the desktop in the stack's settings ("Screen shakes"), in a browser with <strong>Don't Shake the Screen</strong> in the controls panel (shown only for stacks that shake). The offset is then always 0.</li>
+</ul>
+<h4 id="parallax-and-picture-layers">Parallax and picture layers</h4>
+<pre><code>set the parallax of tileLayer2D &quot;Far&quot; to 0.5        -- moves half as far as the scroll (x,y separately too)
+create pictureLayer2D &quot;Sky&quot; from picture &quot;sky&quot;     -- a layer of one picture (the new one is it)
+set the repeat of pictureLayer2D &quot;Sky&quot; to &quot;x&quot;      -- none, x, y, xy
+set the parallax of pictureLayer2D &quot;Sky&quot; to 0      -- a sky that does not move
+set the scrollSpeed of pictureLayer2D &quot;Sky&quot; to -10, 0 -- flows by itself (pixels a second; clouds)
+set the depth of pictureLayer2D &quot;Sky&quot; to -100      -- the same depth order as sprites and tile layers</code></pre>
+<ul>
+<li>Tile layers and picture layers have <code>parallax</code> (0 still, 0.5 far, 1 the same as sprites, 1.5 near). Sprites do not.</li>
+<li>Picture layer properties: <code>picture</code> (a stack icon, colour icon, PICT or picture file), <code>repeat</code>, <code>origin</code>, <code>depth</code>, <code>opacity</code>, <code>visible</code>, <code>parallax</code>, <code>scrollSpeed</code>, <code>size</code> and <code>rect</code> (read only). References: <code>pictureLayer2D &quot;name&quot;</code>, a number or <code>id n</code>, with <code>card</code>/<code>bkgnd</code> too.</li>
+<li>While the Tile tool edits, layers are drawn without parallax (so painting lands where it should).</li>
+</ul>
+<h4 id="screen-and-stage">Screen and stage</h4>
+<ul>
+<li><code>stageLoc(h, v)</code>: where on the stage a point of the card (such as a click) is, undoing scroll and zoom.</li>
+<li><code>cardLoc(x, y [, parallax])</code>: where on the card a stage point shows; for a point on a parallax layer, give its parallax as the third argument.</li>
+</ul>
+<h3 id="particles">Particles</h3>
+<p>An emitter (<code>emitter2D</code>) keeps sending out small particles on the game loop's clock. Make one from one of 12 presets and change its properties.</p>
+<pre><code>create emitter2D &quot;Fire&quot; from preset &quot;fire&quot;         -- the new one is it
+set the loc of emitter2D &quot;Fire&quot; to 240,300
+spawn emitter2D from preset &quot;explosion&quot; at the loc of me  -- a spawned explosion (deleted when done)
+emit 30 from emitter2D &quot;Sparks&quot; at 100,80          -- 30 at once (how many came: the result)
+stop emitter2D &quot;Fire&quot;                               -- stop emitting (particles out live their lifetime)
+start emitter2D &quot;Fire&quot;
+put the particleCount of emitter2D &quot;Fire&quot;          -- the particles out now</code></pre>
+<ul>
+<li>Presets: <code>fire</code>, <code>smoke</code>, <code>explosion</code>, <code>sparkle</code>, <code>rain</code>, <code>snow</code>, <code>dust</code>, <code>confetti</code>, <code>trail</code>, <code>bubbles</code>, <code>magic</code>, <code>hit</code>. <code>set the preset of emitter2D … to &quot;smoke&quot;</code> resets the properties to that preset's values.</li>
+<li>Properties: <code>emitRate</code> (a second), <code>duration</code> (seconds, 0 for ever), <code>cycle</code> (it starts its duration again every so many seconds: repeated bursts; <code>emitRate</code> 600, <code>duration</code> 0.05 and <code>cycle</code> 0.5 send 30 every half second), <code>warmUp</code> (when the card opens it begins as if it had already run that many seconds, at most 60), <code>deleteWhenDone</code>, <code>emitShape</code> (<code>point</code>, <code>circle r</code>, <code>rect w,h</code>, <code>line x1,y1,x2,y2</code>), <code>lifetime</code>, <code>speed</code>, <code>spin</code> (one number or <code>min,max</code>), <code>direction</code> (degrees, 270 is up), <code>spread</code>, <code>gravity</code> (x,y), <code>drag</code>, <code>size</code> and <code>opacity</code> (start,end; three to eight numbers put values between them, spread evenly over the life: <code>&quot;2,30,2&quot;</code>), <code>color</code> (<code>r,g,b</code>, or start and end <code>r,g,b,r,g,b</code>, up to eight colours: <code>&quot;255,0,0 to 0,255,0 to 0,0,255&quot;</code>), <code>angle</code> (the turn a particle comes out at: a range of degrees, <code>0,360</code> by default), <code>particle</code> (<code>circle</code>, <code>square</code>, <code>spark</code>, <code>star</code>, or an icon's or picture's name), <code>tint</code> (true: a picture particle is coloured by the particle's colour), <code>blend</code> (<code>normal</code>, <code>add</code>), <code>attachTo</code> (a sprite's name) and <code>offset</code>, <code>space</code> (<code>stage</code>, <code>local</code>), <code>maxParticles</code> (default 2000, at most 50,000 for the whole card), <code>seed</code> (the same seed gives the same particles), <code>loc</code>, <code>depth</code>, <code>visible</code>, <code>emitting</code>.</li>
+<li><code>the properties of emitter2D …</code> is <code>name: value</code> lines; lines of the same form set several at once.</li>
+<li>Particles are drawn on the stage in the same <code>depth</code> order as sprites and tile layers. They stop during <code>pause game</code> and disappear when the card is left (spawned emitters too). Particles themselves are never saved.</li>
+<li>The Game Monitor and <code>showStats</code> show the particle count; Running Objects lists emitters.</li>
+</ul>
+<h4 id="the-particles-window">The Particles window</h4>
+<p>Objects ▸ <strong>Sprites…</strong> ▸ <strong>Particles…</strong> (or select an emitter in the part list of an info window). Choosing a preset on the left shows its values in the middle and a live preview on the right; changes show at once. <strong>Place on Card</strong> makes an emitter in the middle of the card. When an emitter on the card is open, changes apply to it directly and one Undo takes them back.</p>
+<h3 id="ruby-and-typewriter-text-message-windows">Ruby and typewriter text (message windows)</h3>
+<p>For the message windows of novels and RPGs, field text can have readings (ruby) and be shown one character at a time (HyperZebra stacks only).</p>
+<pre><code>set the rubyText of field &quot;Message&quot; to &quot;|東京《とうきょう》へ行《い》く&quot;   -- Aozora Bunko notation: text and ruby together
+set the textRuby of char 1 to 2 of field &quot;Message&quot; to &quot;とうきょう&quot;       -- a reading over chosen characters (empty removes it)
+put the textRuby of word 1 of field &quot;Message&quot;
+reveal field &quot;Message&quot; at 30 chars per second        -- from 0 characters (from k: from the middle)
+on revealDone                                        -- sent to the field when all characters show
+  show field &quot;Next&quot;
+end revealDone
+on mouseUp
+  if the revealing of field &quot;Message&quot; then set the shownChars of field &quot;Message&quot; to -1  -- the rest at once
+end mouseUp</code></pre>
+<ul>
+<li>Ruby is drawn centred above its base text at half size. A reading longer than its base spreads the base characters. In fields without a fixed line height, lines with ruby become taller. A base is never split at a line end; it moves to the next line.</li>
+<li><code>rubyText</code> uses Aozora Bunko notation (<code>|base《reading》</code>; the <code>|</code> may be left out when the base is all kanji; <code>|《</code> for a literal <code>《</code>). <code>htmlText</code> reads and writes <code>&lt;ruby&gt;漢字&lt;rt&gt;かんじ&lt;/rt&gt;&lt;/ruby&gt;</code>. <code>the text</code> and <code>put</code> handle characters only (ruby is removed only where the text changed).</li>
+<li>To add ruby by hand, select characters and choose Style ▸ <strong>Ruby…</strong>; an empty reading removes it. Copying and pasting between HyperZebra fields keeps ruby.</li>
+<li>Typewriter: <code>the shownChars</code> (characters shown, -1 all), <code>the revealing</code> (whether it is still revealing), <code>revealSpeed</code> (characters a second when no speed is given, 30), <code>revealPause</code> (waits after punctuation: <code>、=0.1,。=0.3,!=0.3,?=0.3,…=0.3</code>; a line break waits like <code>。</code>; empty: no waits), <code>revealSound</code> (a sound name played per character). Line layout uses the full text, so characters do not jump as they appear. Ruby appears when its whole base is shown. <code>wait until not the revealing of field &quot;Message&quot;</code> waits for the end.</li>
+<li>The player setting <strong>Show Text at Once</strong> (desktop: the application's settings; browser: the controls panel) makes <code>reveal</code> show everything at once (<code>revealDone</code> is still sent).</li>
+<li>Saving: ruby is saved with the card; <code>revealSpeed</code> and the like only when set; <code>shownChars</code> is not saved. Exporting to HyperCard drops ruby (only the base text remains).</li>
+</ul>
+<h3 id="editing">Editing</h3>
+<p>The Objects menu:</p>
+<ul>
+<li><strong>Sprites…</strong>: the sprites of this card (and its background) and the templates. Changes apply at once. New, Delete, Script…, <strong>Make Template…</strong>, and New Sprite from a template. <strong>Move on Card</strong> lets sprites be dragged on the card (with any tool).</li>
+<li><strong>New Sprite</strong>: a coloured-square sprite in the middle of the card.</li>
+<li><strong>Make Sprite</strong>: the selected button (its icon) or shape (its texture or colour) becomes a sprite with the same position, size and script.</li>
+<li><strong>Make Part</strong>: the sprite selected in Sprites… becomes an icon button or a coloured shape again.</li>
+<li>The <strong>shape tool</strong> can also select and drag sprites where there is no shape (Shift: straight; double-click: Sprites…; Shift-double-click: the script).</li>
+<li>Dropping an image file (PNG, JPEG, GIF, BMP) on the card while Sprites… is open makes it a stack icon and creates a sprite where it was dropped. Sprites are also listed in the part list on the left of info windows; selecting one opens it in Sprites….</li>
+</ul>
+<h3 id="box2d">Box2D</h3>
+<p>On cards where the game loop runs (cards with <code>stepRate</code> set and the like), the Box2D world advances on the loop's clock and stops with <code>pause game</code> and while editing. On other cards the world keeps the card's own clock.</p>
+<p>A sprite can be a body of the 2D physics like any part: <code>set the physics of sprite &quot;Hero&quot; to dynamic</code> (its <code>hitCircle</code> makes it a circle, else a box). The physics words are in BOX2D-ja.md.</p>
+<h3 id="exporting-to-openxtalk">Exporting to OpenXTalk</h3>
+<p>The OpenXTalk exporter turns sprites into buttons and adds a script to the card in place of the game loop. Cards that read actions get functions <code>actionHeld</code>, <code>actionPressed</code>, <code>actionReleased</code>, <code>actionAxis</code>, <code>actionVector</code> and <code>actionDevice</code> made from the stack's actions (keyboard and mouse only, no controllers or touch; write <code>the actionDevice</code> as <code>actionDevice()</code>). Tile layers are drawn into the card picture, and cards that use <code>tileAt</code> and the like get functions of the same names with a table of the cells (animated tiles show their first frame; <code>tileCollide</code> is not carried over). Picture layers are drawn into the card picture at scroll 0 (neither moves). On cards that follow a sprite or shake, the loop handles the camera (lag, dead zone, look-ahead, <code>spriteBounds</code>) and the shaking, moving only the sprite buttons; <code>shake camera|card …</code> and <code>stop shaking …</code> become <code>hzShake strength, seconds</code> (plain random shaking without <code>frequency</code>, <code>rotation</code> or whole-card shaking). <code>spawn</code> and other HyperZebra-only words must be rewritten on the OpenXTalk side. Particles are not carried over: emitters are dropped and lines with <code>emit</code>, <code>start</code>/<code>stop</code>/<code>spawn</code>/<code>create</code>/<code>delete emitter2D</code> become comments.</p>
+<h2 id="background-tasks-background-computation-and-closures">Background tasks, background computation and closures</h2>
+<p>Three HyperZebraTalk extensions (not in HyperCard) for work that should not block the card: HTTP requests that run while the user keeps using the card, numeric functions computed in the background, and closures that keep values for later.</p>
+<h3 id="background-tasks-and-http">Background tasks and HTTP</h3>
+<pre><code class="language-hypertalk">local requestID
+
+on mouseUp
+  start task &quot;fetchURL&quot; with &quot;https://example.com/data.json&quot; notifying me for this card
+  put it into requestID
+end mouseUp
+
+command cancelDownload
+  cancel task requestID
+end cancelDownload
+
+on taskCompleted taskID, taskName, taskValue
+  if taskID is requestID then put taskValue into field &quot;Data&quot;
+end taskCompleted
+
+on taskFailed taskID, taskName, errorCode, errorText
+  if taskID is requestID then put errorText into field &quot;Status&quot;
+end taskFailed
+
+on taskCancelled taskID, taskName
+  if taskID is requestID then put &quot;Cancelled&quot; into field &quot;Status&quot;
+end taskCancelled</code></pre>
+<h4 id="syntax">Syntax</h4>
+<ul>
+<li><code>start task &lt;kind&gt; with &lt;input&gt; [notifying &lt;object&gt;] [for this card]</code> starts a task and puts its id into <code>it</code> (<code>task-&lt;number&gt;</code>, never reused while HyperZebra runs). The kind <code>&quot;fetchURL&quot;</code> (case does not matter) takes an HTTP or HTTPS URL. The other kind is <code>function</code> (below).</li>
+<li>The object notified defaults to <code>me</code>; it may be any object of the stack that started the task. A wrong kind, input or object, or full queues, are a script error at the <code>start task</code> line; anything that goes wrong later arrives as <code>taskFailed</code>.</li>
+<li><code>cancel task &lt;taskID&gt;</code> puts <code>true</code> into <code>it</code> if the task was running and started by the same stack, otherwise <code>false</code>. <code>taskCancelled</code> arrives after the handler that cancelled ends.</li>
+<li>Messages: <code>taskCompleted taskID, taskName, taskValue</code> (for fetchURL the value is the response body), <code>taskFailed taskID, taskName, errorCode, errorText</code>, <code>taskCancelled taskID, taskName</code>. Without a handler nothing happens (as with system messages). Exactly one of them arrives per task, and always after the line that started the task has finished, even when the answer is immediate.</li>
+<li><code>errorCode</code> is one of <code>httpError</code>, <code>networkError</code>, <code>timeout</code>, <code>permissionDenied</code>, <code>responseTooLarge</code>, <code>decodeError</code> (the body could not be read as text in its declared encoding), and for computations <code>computationError</code>. <code>errorText</code> is for display. Parse JSON bodies with the existing JSON functions.</li>
+</ul>
+<h4 id="lifetime">Lifetime</h4>
+<ul>
+<li>A task <code>for this card</code> is cancelled without notice when the card is left (coming back is a new visit; old results never arrive).</li>
+<li>Other tasks belong to the stack and continue across card changes within it. If the object notified is on another card, it still gets the message as long as it exists.</li>
+<li>Closing the stack, or deleting the object to be notified (a part, or a panel with <code>delete panel</code>), cancels the task without notice.</li>
+<li>For a stack left in another window with <code>go … in a new window</code>, tasks <code>for this card</code> are cancelled and stack tasks continue; their messages are held and delivered when the stack becomes current again. Closing that window cancels them.</li>
+</ul>
+<h4 id="limits">Limits</h4>
+<p>Set as Java system properties (desktop: <code>-Dname=value</code>; web player: <code>?prop=name=value</code> in the page address), read at every <code>start task</code>.</p>
+<div class="table"><table>
+<thead><tr><th>Property</th><th>Default</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>hz.task.running</code></td><td>4</td><td>tasks running at the same time</td></tr>
+<tr><td><code>hz.task.waiting</code></td><td>16</td><td>tasks waiting for a slot; when these are full too, <code>start task</code> is a script error</td></tr>
+<tr><td><code>hz.task.maxInput</code></td><td>8192</td><td>characters of the input (URL)</td></tr>
+<tr><td><code>hz.task.maxBytes</code></td><td>16 MB</td><td>bytes of a response body (as for <code>get URL</code>); more gives <code>responseTooLarge</code></td></tr>
+<tr><td><code>hz.task.timeoutMs</code></td><td>30000</td><td>from connecting to the end of the body; longer gives <code>timeout</code></td></tr>
+</tbody></table></div>
+<h4 id="desktop-and-web">Desktop and web</h4>
+<ul>
+<li>Desktop: the same URL checks, redirects (up to 5) and access permission as <code>get URL</code>; permission is asked in the name of the stack that started the task, for every redirect too.</li>
+<li>Web: the page fetches with the browser's <code>fetch</code>, so CORS and mixed-content rules apply; a browser refusal is <code>networkError</code> (<code>permissionDenied</code> does not occur).</li>
+</ul>
+<h4 id="load-url-openxtalk-compatible">load URL (OpenXTalk compatible)</h4>
+<ul>
+<li><code>load [URL] &lt;url&gt; [with message &lt;message&gt;]</code>, <code>unload [URL] &lt;url&gt;</code>, <code>URLStatus(&lt;url&gt;)</code> (or <code>the URLStatus of &lt;url&gt;</code>), <code>the cachedURLs</code>, <code>libURLErrorData(&lt;url&gt;)</code>.</li>
+<li><code>load</code> fetches like <code>fetchURL</code> (same checks, permission, limits, timeout) and puts the result into a cache shared by the player. <code>URL &quot;…&quot;</code> expressions and <code>get URL</code> return the cached copy when there is one.</li>
+<li>Loading a URL that is loading or loaded does not fetch it again (<code>unload</code> first). If it is loaded, the message is sent right away (after the current handler); if loading, when it finishes.</li>
+<li>The message goes to <code>me</code> with two arguments, the URL and its URLStatus (<code>cached</code>, <code>error</code>, <code>timeout</code>), as in desktop OpenXTalk. Without a handler nothing happens.</li>
+<li><code>URLStatus</code> is <code>loading</code>, <code>cached</code>, <code>error</code>, <code>timeout</code> or empty (OpenXTalk's finer stages such as <code>queued</code> and <code>loading,&lt;received&gt;,&lt;total&gt;</code> are not given).</li>
+<li><code>unload</code> cancels a running load (no message) and removes the URL from the cache; otherwise <code>the result</code> is <code>can&#x27;t find url</code>. The cache lasts until the player quits and uses memory.</li>
+</ul>
+<h3 id="background-computation-start-task-function">Background computation (start task function)</h3>
+<p>A named numeric function written in HyperZebraTalk can run in the background, compiled to WebAssembly where possible. It suits sums, statistics and other work computed from a list of numbers.</p>
+<pre><code class="language-hypertalk">on mouseUp
+  put [3, 8, 21] into scores
+  start task function sumSquares with scores notifying me for this card
+end mouseUp
+
+function sumSquares values
+  put 0 into total
+  repeat with i = 1 to the number of elements of values
+    add values[i] * values[i] to total
+  end repeat
+  return total
+end sumSquares
+
+on taskCompleted taskID, taskName, taskValue
+  put taskValue into field &quot;Total&quot;   -- 514
+end taskCompleted</code></pre>
+<h4 id="syntax-2">Syntax</h4>
+<p><code>start task function &lt;name&gt; with &lt;list&gt; [notifying &lt;object&gt;] [for this card]</code></p>
+<ul>
+<li><code>&lt;name&gt;</code> is a <code>function</code> handler of the script holding the <code>start task</code> line (when running as a behavior, of the behavior's script). The task name in the messages is the function's declared name.</li>
+<li><code>&lt;list&gt;</code> is an array counting from 1 without gaps (<code>[3, 8, 21]</code>, or a dictionary with keys 1 to n), or empty. Each element must be a finite HyperTalk number string (<code>+3</code> and <code>1e3</code> are not numbers). The list is copied when the task starts, so changing the variable later does not affect it.</li>
+<li>The function is checked when the task starts; a line that cannot run as a task is a script error: "Function f cannot run as a task (line N): reason". The script editor's lint uses the same check (an error on the start line, a warning on the function's line).</li>
+<li>The function as it was at the start is used: editing the script later does not affect a running task; the next start uses the new version.</li>
+<li>The result arrives in <code>taskCompleted</code> as text in the default numberFormat (0.######), the same value as a normal call of the function.</li>
+<li>Notification, cancelling and lifetime are those of background tasks above. The same function can still be called normally (<code>sumSquares(scores)</code>).</li>
+</ul>
+<h4 id="what-the-function-may-contain">What the function may contain</h4>
+<p>One parameter (the number list). Statements: <code>put &lt;number&gt; into &lt;variable&gt;</code>, <code>add &lt;number&gt; to &lt;variable&gt;</code>, <code>subtract &lt;number&gt; from &lt;variable&gt;</code>, <code>if &lt;comparison&gt; then</code> (one-line form, blocks, <code>else</code>, <code>else if</code>), <code>repeat with &lt;variable&gt; = &lt;number&gt; [down] to &lt;number&gt;</code> … <code>end repeat</code>, <code>return &lt;number&gt;</code>, <code>local</code>. Expressions: number literals, local variables, <code>&lt;parameter&gt;[&lt;expression&gt;]</code>, <code>the number of elements of|in &lt;parameter&gt;</code>, <code>+</code>, <code>-</code>, <code>*</code>, unary <code>-</code>, parentheses. Comparisons, only in <code>if</code>: <code>=</code>, <code>is</code>, <code>is not</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code> (and ≤ ≥ ≠), <code>and</code>, <code>or</code>, <code>not</code> (short-circuit, left to right). Reading a variable before it is set is an error. Not allowed: <code>/</code>, <code>div</code>, <code>mod</code>, function calls, constants, strings, globals, cards and parts, <code>repeat while</code> and everything else.</p>
+<h4 id="errors-while-running-taskfailed-with-computationerror">Errors while running (taskFailed with computationError)</h4>
+<div class="table"><table>
+<thead><tr><th>Cause</th><th>errorText</th></tr></thead>
+<tbody>
+<tr><td>a result that is infinite or NaN</td><td><code>f, line N: the result is not a finite number</code></td></tr>
+<tr><td>an index out of range or not an integer</td><td><code>f, line N: the list has no element X</code></td></tr>
+<tr><td>the function ended without return</td><td><code>f, line N: the function ended without returning a number</code> (N is the end line)</td></tr>
+<tr><td>too many steps</td><td><code>f: the computation took more than S steps</code></td></tr>
+</tbody></table></div>
+<p>Each statement and each pass of a repeat is one step; the step limit and cancelling are checked every 65536 steps. Interpreter and compiled code count the same way, so the same input gives the same result or the same error.</p>
+<h4 id="limits-2">Limits</h4>
+<div class="table"><table>
+<thead><tr><th>Property</th><th>Default</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>hz.task.maxElements</code></td><td>1,000,000</td><td>elements of the list</td></tr>
+<tr><td><code>hz.task.computeSteps</code></td><td>1,000,000,000</td><td>steps of one task</td></tr>
+<tr><td><code>hz.task.compute</code></td><td><code>auto</code></td><td>desktop: <code>auto</code> (WebAssembly module, else the interpreter), <code>interpreter</code>, <code>wasm</code></td></tr>
+</tbody></table></div>
+<p>Running and waiting counts are <code>hz.task.running</code> and <code>hz.task.waiting</code>. On the desktop the function becomes a WebAssembly module run on a task thread (about five times faster than the interpreter); in a browser it runs in a Web Worker.</p>
+<h3 id="closures">Closures</h3>
+<p>A closure is a piece of code made inside a handler that keeps the values of chosen variables and can be called after that handler has ended, for example from the handler that receives a task's result.</p>
+<pre><code class="language-hypertalk">local labeler
+local requestID
+
+on mouseUp
+  put makeLabeler(&quot;Downloaded&quot;) into labeler
+  start task &quot;fetchURL&quot; with &quot;https://example.com/data.txt&quot; notifying me for this card
+  put it into requestID
+end mouseUp
+
+function makeLabeler prefix
+  create closure textValue capturing prefix into renderLabel
+    return prefix &amp; &quot;: &quot; &amp; textValue
+  end closure
+  return renderLabel
+end makeLabeler
+
+on taskCompleted taskID, taskName, taskValue
+  if taskID is requestID then
+    invoke closure labeler with taskValue into statusLine
+    put statusLine into field &quot;Status&quot;
+  end if
+end taskCompleted</code></pre>
+<h4 id="syntax-3">Syntax</h4>
+<pre><code class="language-hypertalk">create closure [&lt;parameter&gt;, …] [capturing &lt;name&gt;, …] into &lt;variable&gt;
+  …body…
+end closure
+invoke closure &lt;variable&gt; [with &lt;value&gt;, …] [into &lt;variable&gt;]</code></pre>
+<ul>
+<li><code>create closure</code> makes the value and puts it into the variable; the body is not run then (the handler continues after <code>end closure</code>). It is written inside a handler; a body may not contain another <code>create closure</code>.</li>
+<li>Parameter and captured names follow the rules for variable names. A name given twice: "create closure: a is named twice".</li>
+<li><code>capturing</code> may name handler parameters and local variables (script locals included, not names declared <code>global</code>) that have a value at that moment. Otherwise: "create closure capturing x: the handler has no variable x".</li>
+<li><code>invoke closure</code> evaluates its arguments left to right in the caller (computed numbers are passed as text in the numberFormat). A wrong count: "The closure takes 1 arguments, not 2". The return value goes into the <code>into</code> variable, or into the caller's <code>it</code>. Without <code>return</code> it is <code>empty</code>.</li>
+</ul>
+<h4 id="what-the-body-may-contain">What the body may contain</h4>
+<p>The body is checked when the closure is made; a line that is not allowed makes <code>create closure</code> fail with a script error on <strong>that body line</strong> (lint shows the same).</p>
+<ul>
+<li>Statements: <code>put … into|before|after &lt;local&gt;</code> (chunks and <code>v[k]</code> elements included), <code>get</code>, <code>add</code>/<code>subtract</code>/<code>multiply</code>/<code>divide</code>, <code>if</code> (one-line, block, <code>else</code>, <code>else if</code>), <code>repeat</code> (forever, times, while/until, with, for each), <code>exit repeat</code>/<code>next repeat</code>, <code>return</code>, <code>local</code>, <code>invoke closure</code> (a captured closure or one passed as an argument).</li>
+<li>Expressions: quoted text, numbers, operators, chunks, arrays and dictionaries, built-in functions (<code>length(x)</code>, <code>the number of items of x</code> …; not those that read the mouse or objects, and not <code>value()</code>).</li>
+<li>Names it can read: parameters, captured names, <code>it</code>, and locals set on an earlier line. Otherwise: "The closure cannot read x: it is not a parameter, a captured name or a local set above".</li>
+<li>Not allowed: <code>me</code>, <code>the target</code>, fields, buttons, cards, stacks and other objects, <code>the params</code>/<code>param()</code>, the message box, URLs and files, globals, calls to script handlers ("The closure cannot use userFn()"), and <code>go</code>, <code>send</code>, <code>set</code> and other commands ("The closure cannot run go"). Return the values the display needs and apply them in the caller.</li>
+</ul>
+<h4 id="running">Running</h4>
+<ul>
+<li>A closure runs synchronously, inside the calling handler. Errors point at the line in the definition, and the debugger steps through the body; its call stack shows "closure &lt;variable&gt; (line N)" above the calling handler.</li>
+<li>Every call starts afresh: parameters, captured values (as they were when the closure was made: text, numbers at full precision, arrays, dictionaries), the body's locals and its own <code>it</code>. Assigning to a captured name lasts only for that call. The body's <code>the result</code> does not reach the caller.</li>
+<li>Compiled code (JIT, web pre-compilation) gives the same results and error positions as the interpreter.</li>
+</ul>
+<h4 id="values-and-lifetime">Values and lifetime</h4>
+<ul>
+<li>A closure value is a special string (it starts with the character U+001F), passed with <code>put … into &lt;local&gt;</code>, <code>return</code>, handler and function arguments, and script locals.</li>
+<li>It cannot be stored anywhere else; this is a script error naming the place: global variables ("A closure cannot be stored in the global variable gkept"), fields, the message box, panel data, custom properties and other destinations of <code>put</code>/<code>set</code> that are not variables, and array or dictionary elements ("… stored in an array or a dictionary"). Using it as text (<code>&amp;</code>, comparisons, chunks, <code>put … before|after</code>, arguments of built-in functions) gives "A closure cannot be used as text".</li>
+<li>It expires when the script that made it is set again (saving in the script editor included), the object that made it is deleted, a behavior it ran in is removed or changed, or the stack is closed. Invoking an expired closure: "The closure in kept has expired: …". After reopening the stack, run the script again to make a new one.</li>
+<li>Closures are released when no variable holds their value any more. They are never saved; only text and collections are.</li>
+<li>Converting to OpenXTalk reports <code>create closure</code> and <code>invoke closure</code> as HyperZebra extensions with no OpenXTalk equivalent.</li>
+</ul>
+<h2 id="command-line-hz-run-hz-test-hz-movie-hz-unpack-pack-cat-check-hz-import-hz-migrate-hz-godot">Command line (hz run, hz test, hz movie, hz unpack/pack/cat/check, hz import, hz migrate, hz godot)</h2>
+<p><code>hz</code> runs stacks without a window: for batch processing with scripts and for running HyperZebraTalk unit tests in CI (GitHub Actions and the like). It is part of the HyperZebra download.</p>
+<ul>
+<li>Launchers: <code>hz</code> (macOS/Linux) and <code>hz.cmd</code> (Windows) at the top level of the download. <code>java -jar HyperZebra.jar run …</code> / <code>test …</code> does the same.</li>
+<li>The launchers take <code>HZ_JAR</code>, <code>HZ_JAVA</code> and <code>HZ_JAVA_OPTIONS</code> to change where things are and the Java options.</li>
+<li><code>hz mcp</code>, the MCP server for AI assistants, runs on the same core (see its own document). <code>hz ext</code> installs and signs third-party extensions.</li>
+</ul>
+<h3 id="how-it-runs">How it runs</h3>
+<ul>
+<li>On the same headless core as the browser player. No screen is needed (a server is fine); start-up takes about 0.2 seconds.</li>
+<li>The stack is copied to a temporary working folder and opened there. <strong>The user's stack file is never written</strong> (except by <code>hz import</code>, <code>hz unpack</code> and <code>hz migrate</code>, which exist to write). The folder is deleted on exit (<code>-Dhz.cli.keep=true</code> keeps it).</li>
+<li>Save data (<code>savedValue</code>, <code>save game</code>) goes to <code>saves</code> in that working folder too, so a player's own saves (best scores …) do not change. <code>HZ_JAVA_OPTIONS=-Dhz.saves.dir=&lt;folder&gt;</code> puts it elsewhere.</li>
+<li>On opening, startUp / openStack / openBackground / openCard run as in HyperCard (<code>--no-startup</code> stops that).</li>
+<li><code>wait</code> takes no real time (a virtual clock; <code>the ticks</code> follows it). <code>the seconds</code> and dates are real. <code>--real-time</code> runs in real time.</li>
+<li>There is no event loop: <code>idle</code> is not sent. <code>send … in N seconds</code> arrives at the next action (test) boundary after a later <code>wait</code> or the like has moved the clock past it. The clock is not run on after the last action.</li>
+<li>answer / ask show no window: they take replies given in advance (<code>--answer</code>, <code>--ask</code>, <code>respondWith</code> in tests), or close with the default button. All dialogs are recorded.</li>
+<li><code>put</code> with no destination (into the message box) prints one line.</li>
+<li>Error messages are in English by default (<code>--lang</code> changes this), so logs look the same everywhere.</li>
+<li>The other output (the reports of <code>hz godot</code> and of the asset imports, texts shared with the app) is in English too, whatever the system's language. For another language, give Java <code>-Dhz.language=&lt;tag&gt;</code> (in <code>JDK_JAVA_OPTIONS</code>, say).</li>
+<li>The interpreter's own log (stack traces …) never goes to standard output; <code>--verbose</code> writes it to standard error.</li>
+<li>A script running past the time limit (<code>hz run</code> 60 seconds by default, <code>hz test</code> 30 seconds per test) is stopped as with Command-period (also in cantAbort stacks). If it still does not return within 10 seconds, <code>hz</code> exits with code 124 (tests write their JUnit report first).</li>
+</ul>
+<p>Exit codes: 0 success / 1 script error or failed test / 2 wrong command line (also when there are no tests) / 3 the stack cannot be opened / 124 could not be stopped after the time limit.</p>
+<h3 id="hz-run">hz run</h3>
+<pre><code>hz run &lt;stack&gt; [actions…] [options]
+  --handler &lt;name&gt; [--arg &lt;value&gt;]…   send a message to the card; prints the result if not empty
+  --function &lt;name&gt; [--arg &lt;value&gt;]…  call a function handler and print its value
+  --eval &lt;expression&gt;                 print the value of an expression (message box rules)
+  --script / -e &lt;statements&gt;          run statements (several lines with line breaks); --file &lt;file.hts&gt; from a file
+  --to &lt;object&gt;                       where --handler/--function go (&#x27;card &quot;Main&quot;&#x27;, &#x27;bg btn &quot;Next&quot;&#x27;, &#x27;this stack&#x27;)
+  --card &lt;card&gt;                       go to that card first
+  --answer &lt;button&gt; / --ask &lt;text&gt;    the reply to the next answer / ask (may repeat)
+  --json                              print result, output, dialogs and errors as one JSON
+  --warnings                          print what the scripts did that is most likely a mistake
+  --timeout &lt;seconds&gt; --real-time --no-startup --lang &lt;tag&gt; --verbose</code></pre>
+<p><code>--warnings</code> prints each warning on standard error the first time its line gives it (a global used without <code>global</code>, a misspelt variable, a chunk past the end of its text, <code>delete</code> of a chunk that is not there, <code>go</code> to a card that is not there…); the script runs on as without it. With <code>--json</code> they are listed under <code>&quot;warnings&quot;</code> with <code>message</code>, <code>kind</code>, <code>at</code>, <code>line</code> and <code>count</code>:</p>
+<pre><code>warning: card &quot;Main&quot;, line 7: gScore is the text “gScore” here, as this handler has no variable gScore. To use the global variable gScore, write global gScore in the handler</code></pre>
+<p>Actions run in the order given and stop at the first error. A <code>--handler</code> that no handler received is an error (so typos are not missed). Errors go to standard error with their place and call path:</p>
+<pre><code>hz: Cannot interpret suppliercode
+    at checkSupplier (stack &quot;Inventory&quot;, line 41): put supplierCode(pName) into code
+    in restock (stack &quot;Inventory&quot;, line 37)</code></pre>
+<h3 id="hz-test">hz test</h3>
+<p>Tests are written in HyperZebraTalk in <code>*.test.hts</code> files. Each <code>on test…</code> handler is one test.</p>
+<pre><code>-- @stack ../Inventory.hzb      the stack to test (relative to this file; --stack also gives it)
+-- @card Settings              (optional) the card to go to before each test
+-- @timeout 10                 (optional) time limit of this file&#x27;s tests (seconds)
+-- @startup off                (optional) no opening messages
+
+on setUp            -- before each test (optional)
+  clearItems
+end setUp
+
+on testAddItem
+  addItem &quot;plum&quot;, 4
+  assertEqual itemCount(), 1
+end testAddItem</code></pre>
+<ul>
+<li>Every test opens the stack afresh and empties the globals, so tests do not affect each other. If a test changed files in the working copy, it is copied again for the next test.</li>
+<li>The test file's script is treated as a stack in use (like a <code>start using</code> library). <code>me</code> is the test file; messages sent from it go to the current card → background → stack, as from a HyperCard library, so the stack's handlers can be called, and <code>cd fld &quot;Items&quot;</code> means a part of the current card.</li>
+<li>A file without <code>@stack</code> (and no <code>--stack</code>) runs on an empty stack (one background, one card).</li>
+<li>Files run in name order; tests in the order written.</li>
+</ul>
+<p>Assertions (handlers added after the test file's script; they are found before handlers of the same name in the stack):</p>
+<div class="table"><table>
+<thead><tr><th>Handler</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>assert condition [, message]</code> (also <code>assertTrue</code>)</td><td>the condition is true</td></tr>
+<tr><td><code>assertFalse condition [, message]</code></td><td>the condition is false</td></tr>
+<tr><td><code>assertEqual actual, expected [, message]</code></td><td>exactly the same text (case-sensitive); numbers compare as numbers when both are numbers ("1.0" = 1)</td></tr>
+<tr><td><code>assertNotEqual actual, unexpected [, message]</code></td><td>the opposite</td></tr>
+<tr><td><code>assertContains text, part [, message]</code> / <code>assertNotContains</code></td><td>contains / does not contain (case-sensitive)</td></tr>
+<tr><td><code>assertMatches text, regex [, message]</code></td><td>part of the text matches a Java regular expression</td></tr>
+<tr><td><code>assertError statement, [containing] [, message]</code></td><td>running the statement with <code>do</code> gives an error (whose text contains <code>containing</code>, any case)</td></tr>
+<tr><td><code>fail [message]</code></td><td>fails</td></tr>
+<tr><td><code>skip [reason]</code></td><td>skips the test (not a failure)</td></tr>
+<tr><td><code>respondWith button [, text]</code></td><td>the reply to the next answer / ask</td></tr>
+<tr><td><code>dialogLog()</code> / <code>messageLog()</code></td><td>the dialogs / message box output of this test (one per line)</td></tr>
+</tbody></table></div>
+<p>To compare with HyperZebraTalk's <code>=</code> (not case-sensitive), use <code>assert x = y</code>.</p>
+<p>A failure is reported at the deepest line of the test file in the call stack. Only the first script error of a test is reported, with its place and call path (errors caught by <code>try</code> are not).</p>
+<pre><code>hz test [&lt;file or folder&gt;…] [options]     default: *.test.hts under tests/ (else .)
+  --stack &lt;stack&gt;  --filter &lt;text&gt; (may repeat)  --junit &lt;file.xml&gt;  --tap  --fail-fast
+  --timeout &lt;seconds&gt; (default 30)  --list  --real-time  --lang  --verbose  --warnings</code></pre>
+<p>Example report:</p>
+<pre><code>tests/inventory.test.hts
+  PASS  testAddItem (6 ms)
+  FAIL  testWrongTotal (3 ms)
+        the total: expected &quot;3&quot; but was &quot;2&quot;
+        at tests/inventory.test.hts:42
+          42 | assertEqual totalQuantity(), 3, &quot;the total&quot;
+  ERROR testRestock (2 ms)
+        Cannot interpret suppliercode
+        at checkSupplier (stack &quot;Inventory&quot;, line 41): put supplierCode(pName) into code
+        in restock (stack &quot;Inventory&quot;, line 37)
+        in testRestock (tests/inventory.test.hts:46)
+          46 | restock
+
+FAILED: 9 passed, 1 failed, 1 errors, 0 skipped (0.11 s)</code></pre>
+<ul>
+<li><code>--junit</code> writes JUnit XML: one testsuite per file, <code>file</code> and <code>line</code> attributes on each testcase; GitHub Actions, GitLab and Jenkins read it.</li>
+<li>With the environment variable <code>GITHUB_ACTIONS=true</code>, each failure also prints <code>::error file=…,line=…::</code>, which annotates the test file's line.</li>
+<li><code>--tap</code> writes TAP version 13.</li>
+</ul>
+<h3 id="hz-import-game-engine-assets">hz import (game engine assets)</h3>
+<p>Imports asset packages (<code>.unitypackage</code>, Godot or Unity project folders, asset-pack ZIPs or folders) into a stack, writing to the stack's file (unlike <code>hz run</code>). Models go into the card's 3D space, images become icons, sounds sound resources, and Godot scenes (.tscn) 3D nodes; each is recorded in the asset ledger with its licence. Assets whose licence forbids putting them into a stack that can be opened, and assets with no known licence, are not imported.</p>
+<pre><code>hz import &lt;package&gt; --into &lt;stack&gt; [--card &lt;number&gt;] [--background] [--license &lt;name&gt;] [--origin &lt;source&gt;]
+hz import &lt;package&gt; --list       files, kinds, licences, categories and reasons for not importing, as TSV</code></pre>
+<ul>
+<li>The report is one line per item: <code>taken</code> / <code>changed</code> / <code>left</code>, a tab, the details. If nothing could be imported, the exit code is 1.</li>
+<li><code>--license</code> applies only to files without a licence document (assets whose document says "no redistribution" are never imported).</li>
+</ul>
+<h3 id="hz-unpack-pack-cat-check-the-text-form-for-git">hz unpack / pack / cat / check (the text form for git)</h3>
+<p>The text form lets several people work on a stack with git (see the text form section of the stack format): scripts become <code>.hts</code> files, field texts <code>.txt</code>, cards and backgrounds folders, and each button, field and shape a file, so changes merge line by line.</p>
+<pre><code>hz unpack &lt;stack&gt; [&lt;folder&gt;]   a stack file (.hzb ZIP) into a text form folder; an old-style .hzb folder
+                               is converted in place when the folder is left out (_stack.xml is deleted after writing)
+hz pack &lt;folder&gt; &lt;file.hzb&gt;    a text form (or old-style) folder into a stack file
+hz cat &lt;stack&gt;                 the text form as one text (other files as size and checksum)
+hz check [--fix] &lt;stack&gt;       checks after a merge; exit code 1 when there are problems</code></pre>
+<ul>
+<li><strong>unpack</strong> into a text form folder (a git working tree) makes it the same as the stack: it empties the folder and writes. Top-level names starting with <code>.</code> (<code>.git</code>, <code>.gitattributes</code>, <code>.gitignore</code>) are kept. It does not write into a folder that is neither empty nor a text form. It writes <code>.gitattributes</code> if there is none. Password-protected (sealed) stacks are refused, since unpacking would make their content readable.</li>
+<li><strong>pack</strong> packs the assembled <code>_stack.xml</code> and the files that are not part of the text form (pictures, sounds, resources, <code>Languages/</code>). Files under <code>cards/</code>, <code>backgrounds/</code> and <code>behaviors/</code> that nothing uses are left out.</li>
+<li><strong>cat</strong> gives the same text for a .hzb file, an old-style folder or a text form (the same stack gives the same text), so diffs are readable even with .hzb files in git:</li>
+</ul>
+<pre><code>## .gitattributes
+*.hzb diff=hzb</code></pre>
+<pre><code class="language-bash">git config diff.hzb.textconv &quot;hz cat&quot;</code></pre>
+<ul>
+<li><strong>check</strong> looks for: merge conflict markers (<code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code>, <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>) left in lines, the version in <code>hzstack.txt</code>, includes whose file is missing or outside the stack, duplicate card or background ids, buttons and fields or shapes with the same id in one card (or background), cards using a background that does not exist (all problems); files nothing uses, field texts for fields that do not exist, a card and a background with the same id (warnings). Finally it tries to open the stack.</li>
+<li><strong>check --fix</strong> (in a git working tree): when both branches added a button, field or shape with the same id to the same card (git's "both added"), it keeps both and gives the incoming one a free id (with its script, include line and field text). Then <code>git add</code> and commit the merge. Other conflicts are fixed by hand. Places where scripts name that id are shown as warnings.</li>
+<li><strong>unpack</strong> turns on the stack's merge-safe ids (<code>mergeSafeIds</code>): new parts and cards then get scattered free ids instead of "the next number", so two people adding parts to the same card almost never get the same id.</li>
+</ul>
+<p>Typical use:</p>
+<pre><code class="language-bash">hz unpack Inventory.hzb src/Inventory.hzb</code></pre>
+<pre><code class="language-bash">cd src &amp;&amp; git add -A &amp;&amp; git commit -m &quot;Inventory&quot;</code></pre>
+<pre><code class="language-bash">hz check src/Inventory.hzb &amp;&amp; hz pack src/Inventory.hzb Inventory.hzb</code></pre>
+<p>(<code>src/Inventory.hzb</code> can also be opened and edited in HyperZebra and committed as it is.)</p>
+<p>HyperZebra opens and saves the folder directly (it works in a working folder as with stack files and writes back only the changed files on every save; there is no <code>_stack.xml</code> in the folder). <code>hz run</code>, <code>hz test</code> and <code>hz mcp</code> open text form folders directly too (<code>hz mcp</code>'s save_stack writes only the changed files). Use <code>hz pack</code> to make a stack file for distribution.</p>
+<h3 id="hz-migrate-old-stacks-to-the-current-format">hz migrate (old stacks to the current format)</h3>
+<p>Rewrites stacks of an earlier format (such as panels from before October 2026) in place in the current format. HyperZebra makes the same conversion every time it opens such a stack; this is for doing it <strong>once for all</strong> (before distribution, in a git working tree …).</p>
+<pre><code>hz migrate [--dry-run] &lt;stack or folder&gt;…</code></pre>
+<ul>
+<li>Given a folder, it finds the stacks in it (.hzb files, .hzb folders, text form folders) without going into stacks. Names starting with <code>.</code> are skipped.</li>
+<li>A stack that needs converting is first copied to <code>Stack Backups</code> in HyperZebra's state folder, then written again in the same form (file, folder or text form). Stack files are repacked with their pictures and other files.</li>
+<li>Stacks already in the current form are not written (not a byte changes). Stacks from a newer HyperZebra (a higher format or unknown needs) are never written.</li>
+<li><code>--dry-run</code>: writes nothing, only lists what would be converted.</li>
+<li>One line per stack (<code>converted:</code>, <code>up to date:</code>, <code>too new:</code>, <code>failed:</code>) and a total at the end. Exit code 1 if a stack could not be read or written; stacks too new do not count as failures.</li>
+</ul>
+<pre><code class="language-bash">hz migrate --dry-run ~/Stacks</code></pre>
+<h3 id="hz-godot-godot-4-projects-and-back">hz godot (Godot 4 projects and back)</h3>
+<p>Writes a stack as a project folder that Godot 4.4 or later opens, and reads such a project back as a stack (stages G1 to G5 of GODOT-INTEROP-SPEC-ja.md); a project made in Godot can be made into a stack too (G5). The desktop's File &gt; Export &gt; "Export for Godot…" does the same. A Godot project folder chosen with Open Stack… or dropped on a window offers, when HyperZebra wrote it, to bring it back (into the stack it came from, or as a new stack), else "Make a Stack…" or "Take Assets…".</p>
+<pre><code>hz godot check &lt;stack&gt; [--json]
+hz godot export &lt;stack&gt; &lt;folder&gt; [--force] [--json]
+hz godot import &lt;folder&gt; &lt;stack.hzb&gt; [--replace]
+hz godot import &lt;folder&gt; --into &lt;stack&gt; [&lt;out.hzb&gt;] [--take godot|stack|&lt;path&gt;=godot|stack]… [--report r.json] [--json]
+hz godot import &lt;godot project&gt; &lt;new.hzb&gt; [--license &lt;name&gt;] [--scene res://….tscn]… [--not-scene …]… [--no-bake] [--list] [--report r.json]
+hz godot compile &lt;file.hts&gt; [--class HZButton] [--write]
+hz godot where</code></pre>
+<ul>
+<li><code>check</code>: writes nothing; lists the script lines that do not run in Godot (not made into GDScript), what is approximated and what is only kept for HyperZebra, with how many script lines are made into GDScript.</li>
+<li><code>export</code>: cards and backgrounds as <code>.tscn</code> scenes, each script as its <code>.hts</code> (as it is) and the <code>.hz.gd</code> made from it, the runtime in <code>addons/hyperzebra/</code>. The stack is only read. Exporting into the same folder again writes only the files whose contents change; when files written before were changed since (in Godot), nothing is written and they are listed, exit code 1 (<code>--force</code> writes over them). A folder that is not empty and was not written by HyperZebra is refused. The same stack always gives the same bytes.</li>
+<li><code>import</code>: a project HyperZebra wrote, read back as a new stack file, with what was changed in Godot (places, sizes, names, shown or hidden, field texts, highlights). An unchanged project gives the stack it was made from. An existing file is replaced only with <code>--replace</code>.</li>
+<li><code>import --into</code>: only what was changed in Godot is put into the stack the project was exported from, which may have been changed in HyperZebra since (into <code>&lt;out.hzb&gt;</code> instead when given): parts' places, sizes and names, <code>.hts</code> scripts edited, tiles drawn, cards added or put in a new order with the Godot editor plugin. Something changed on both sides is listed as a conflict and nothing is written (exit code 1); <code>--take godot</code> or <code>--take stack</code> decides them all, <code>--take &lt;path as listed&gt;=godot|stack</code> one at a time.</li>
+<li><code>import</code> (a project made in Godot): a project HyperZebra did not write made into a new stack. The main scene and the scenes its scripts go to with <code>change_scene_to_file</code> become cards (<code>--scene</code> adds one, <code>--not-scene</code> leaves one out; <code>--list</code> only shows them with why, the autoloads and the input actions, and writes nothing). Controls become buttons, fields and shapes, Sprite2D sprites, TileMapLayer tile layers, 3D nodes the card's 3D space. Without <code>--license</code> the licence guessed from the project's LICENSE or COPYING (else the one at the top of its repository) or README is used; when none is found nothing is written (the first line of <code>--list</code> shows the guess). With a licence the stack may hold, such as <code>&quot;Own work&quot;</code>, the author's GDScript, shaders and add-ons are kept in the stack (put back where they were by <code>hz godot export</code>) and each script gets a draft in HyperZebraTalk as comments (take off the <code>-- </code> at the start of the lines and it runs); otherwise only the scripts' names are kept.</li>
+<li>A project whose scenes hold only a root node and its script (its scripts make the screens) has the author's scripts made into HyperZebraTalk in the stack's script, run on the cards (GODOT-INTEROP-SPEC-ja.md §9.6): the card's <code>openCard</code> binds the nodes the scripts name (<code>$Score</code>, <code>%Score</code>, a member holding one) to the parts made of them, its <code>stepFrame</code> runs <code>_process</code> and the input, and a button whose <code>pressed</code> the scene connects calls the function. Lines that make nodes, <code>_draw</code> and the rest that do not run yet stay as comments (building the screens from the scripts: GODOT-NODES-SPEC-ja.md).</li>
+<li>No card or background picture is made (the clear colour is a rectangle, "Clear Color", at the bottom of the background), and Godot is not needed (only <code>NoiseTexture2D</code> pictures are drawn by Godot, without a window, when it is found; <code>--no-bake</code> never).</li>
+<li><code>compile</code>: one script as GDScript on standard output (its problems on standard error). With <code>--write</code>, a <code>.hts</code> of an exported project is made into the <code>.hz.gd</code> beside it as the export makes it (written only when it changes; the class comes from where the file is). The Godot editor plugin calls this each time a <code>.hts</code> is saved.</li>
+<li><code>where</code>: the Godot program that opens projects (<code>HZ_GODOT</code>, <code>/Applications</code>, <code>~/Applications</code>, beside the HyperZebra folder, then Spotlight); exit code 1 when there is none.</li>
+<li>A stack of an older format is brought up to date first, as HyperZebra does when it opens it (it comes back in the current format).</li>
+</ul>
+<pre><code class="language-bash">hz godot export &quot;My Stack.hzb&quot; &quot;My Stack Godot&quot;
+hz godot import &quot;My Stack Godot&quot; &quot;My Stack back.hzb&quot;
+hz godot import &quot;My Stack Godot&quot; --into &quot;My Stack.hzb&quot; --take godot
+hz godot import &quot;Garden Run&quot; --list
+hz godot import &quot;Garden Run&quot; &quot;Garden Run.hzb&quot; --license &quot;Own work&quot;
+hz godot import &quot;games/platformer&quot; &quot;Platformer.hzb&quot; --license &quot;Own work&quot;</code></pre>
+<h3 id="hz-movie-run-scripts-and-export-a-movie">hz movie (run scripts and export a movie)</h3>
+<pre><code>hz movie &lt;stack&gt; --out &lt;file&gt; --timeline &lt;name&gt; [--scope stack|card|animation] [--card &lt;id&gt;] [--format mp4|gif|vr360|vr180]
+         [--size &lt;width&gt;x&lt;height&gt;] [--fps &lt;n&gt;] [--from &lt;ms&gt;] [--to &lt;ms&gt;] [--background &lt;rrggbb&gt;] [--no-sound] [--replace] [--lang &lt;tag&gt;]
+         GIF: [--plays &lt;n&gt; (0 = endless)] [--transparent]   VR: [--eye &lt;height&gt;] [--baseline &lt;mm&gt;] [--camera &lt;node id&gt;] [--screen-degrees &lt;degrees&gt;]
+         MP4: [--loudness] [--audio-bitrate 128|192|256|320]</code></pre>
+<p>Makes an MP4, a GIF or a VR movie (MOV for Vision Pro) of a stack timeline (the default), a card timeline or a card animation while running the stack's scripts (<code>idle</code>, <code>stepFrame</code>, physics, <code>play</code>, markers). The desktop's Export MP4… with "Run the stack's scripts" runs this as a separate process.</p>
+<ul>
+<li><code>--card</code> is the id of the (first) card. The size defaults to the card size, <code>--to</code> to the end of the timeline. FFmpeg is needed (not for GIF).</li>
+<li>The frame rate defaults to 30 (GIF 15). For VR, <code>--eye</code> is the picture height (default 1920; VR360 is twice as wide, VR180 is height × height per eye) and <code>--baseline</code> the eye distance of VR180 (default 64 mm). 2D on a 3D card is laid in front; a card without 3D is shown on a screen in front, whose width is <code>--screen-degrees</code> (10-160, default 70). Card changes with visual effects show the effect itself on the 2D in front and a dissolve of the effect's length in the 3D around it.</li>
+<li>The stack file is only read. Scripts get no file or network access unless <code>-Dhz.sandbox=allow</code> is given. The player loop runs on the export clock, so every frame is drawn at its exact time.</li>
+<li><code>--loudness</code> brings the MP4's sound to -14 LUFS (integrated loudness, ITU-R BS.1770: how video sites play it) with no true peak over -1 dBTP (a look-ahead limiter) and prints what it measured, for example <code>loudness -14.0 LUFS, true peak -1.2 dBTP (was -19.3 LUFS, gain +5.3 dB)</code>. <code>--audio-bitrate</code> sets the AAC bit rate (default 192 kbps).</li>
+<li>Standard output: <code>progress n</code> (0-100) and finally <code>saved &lt;path&gt;</code>; standard error: script errors and dialogs (answered with their first button).</li>
+<li>Exit codes: 0 exported, 1 failed, 2 wrong command, 3 the stack cannot be opened.</li>
+</ul>
+<h3 id="downloads">Downloads</h3>
+<ul>
+<li>Mac ZIP: <code>hz</code> at the top level (runs the jar and Java inside <code>HyperZebra.app</code>).</li>
+<li>jar ZIP: <code>hz</code> and <code>hz.cmd</code> (the java of JAVA_HOME or PATH). Use this one in CI (Linux).</li>
+<li>Windows ZIP: <code>hz.cmd</code> (the bundled Java runtime).</li>
+</ul>
+<h3 id="not-available-yet">Not available yet</h3>
+<ul>
+<li>What the headless core cannot do (authoring commands such as <code>create card</code>, some 68K XCMDs, the look of the screen) does not work in <code>hz</code> either. Skip tests of things that only the desktop can do.</li>
+<li>Saving to the stack (<code>--save</code>) and loading the Home stack (stacks that rely on Home handlers miss those handlers).</li>
+<li><code>click at</code> and <code>type</code> work as in the core (they find the part in the model and send the messages; nothing is drawn).</li>
+</ul>
+<h2 id="ai-assistants-hz-mcp-the-mcp-server">AI assistants (hz mcp: the MCP server)</h2>
+<p><code>hz mcp</code> is an MCP (Model Context Protocol) server that lets AI assistants such as Claude work on HyperZebra stacks directly. It gives the assistant what it works best with: a stack's structure as text, changes as small edits, and a way to run the result and look at it.</p>
+<p>It runs on the same headless core as <code>hz run</code> and <code>hz test</code> (see the command line document).</p>
+<h3 id="setting-it-up">Setting it up</h3>
+<p>Start <code>hz</code> (<code>hz.cmd</code> on Windows), found at the top level of the HyperZebra download, with <code>mcp</code>. It speaks JSON-RPC one line at a time over standard input and output (the MCP stdio transport).</p>
+<pre><code>hz mcp [&lt;stack&gt;] [--timeout &lt;seconds&gt;] [--real-time] [--lang &lt;tag&gt;] [--quiet]</code></pre>
+<ul>
+<li><code>&lt;stack&gt;</code>: opened at start (otherwise the assistant opens one with <code>open_stack</code>).</li>
+<li><code>--timeout</code>: the time limit of one run (default 30 seconds; a tool's <code>timeout</code> argument changes it for one call).</li>
+<li><code>--quiet</code>: HyperZebra's own log is not written to standard error (by default it is, and ends up in the client's log).</li>
+</ul>
+<h4 id="claude-code">Claude Code</h4>
+<pre><code class="language-bash">claude mcp add hyperzebra -- /Applications/HyperZebra-3.0.5-mac-arm64/hz mcp</code></pre>
+<p>(Use the path of <code>hz</code> where the ZIP was unpacked.)</p>
+<h4 id="claude-desktop">Claude Desktop</h4>
+<p>Settings ▸ Developer ▸ Edit Config, then add to <code>claude_desktop_config.json</code>:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;hyperzebra&quot;: {
+      &quot;command&quot;: &quot;/Applications/HyperZebra-3.0.5-mac-arm64/hz&quot;,
+      &quot;args&quot;: [&quot;mcp&quot;]
+    }
+  }
+}</code></pre>
+<p>On Windows, <code>&quot;command&quot;: &quot;C:\\HyperZebra\\hz.cmd&quot;</code>. Claude Desktop starts the server in a folder such as <code>/</code>, so ask for stacks by <strong>absolute path</strong> ("open ~/Documents/Quiz.hzb").</p>
+<h3 id="tools">Tools</h3>
+<div class="table"><table>
+<thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>open_stack</code></td><td>Opens a stack (.hzb file or folder) as a working copy and sends startUp … openCard. A stack with Private Access needs <code>password</code> (ask the user)</td></tr>
+<tr><td><code>get_stack</code></td><td>The structure as JSON: backgrounds and cards in order, each part (type, id, name, number, key, HyperZebraTalk reference, rect, style, the panel it is in), the panels (with their members), the sprites, and the line count of each script. Large stacks page with <code>card_offset</code>/<code>card_limit</code></td></tr>
+<tr><td><code>get_card</code></td><td>One card in detail: the background's and the card's parts in front-to-back order, fields with their text on that card; its panels and sprites, how many sprites a run spawned and how many 3D nodes it has (<code>get_scene3d</code> lists them)</td></tr>
+<tr><td><code>list_scripts</code></td><td>Every object that has a script and its handlers (with line numbers). <code>within</code> limits it to one card (or background) and its parts</td></tr>
+<tr><td><code>get_script</code></td><td>One script (<code>line_numbers</code> to number the lines)</td></tr>
+<tr><td><code>set_script</code></td><td>Replaces a whole script; returns the same checks as the script editor (<code>problems</code>)</td></tr>
+<tr><td><code>edit_script</code></td><td>Changes a script by replacing <code>old_text</code> (must occur once; <code>replace_all</code> for every occurrence) with <code>new_text</code></td></tr>
+<tr><td><code>search_scripts</code></td><td>Searches all scripts (regular expressions too)</td></tr>
+<tr><td><code>check_scripts</code></td><td>Checks without running: syntax errors (an unclosed if/repeat …) and warnings (command names found nowhere)</td></tr>
+<tr><td><code>run_handler</code></td><td>Sends a message (by default to the current card, along the message path) or calls a function. Returns the result, what was put into the message box, the dialogs shown, and errors (object, line, calling handlers)</td></tr>
+<tr><td><code>evaluate</code></td><td>The value of an expression</td></tr>
+<tr><td><code>run_script</code></td><td>Runs statements, like the message box</td></tr>
+<tr><td><code>go_card</code></td><td>Goes to a card (closeCard/openCard are sent)</td></tr>
+<tr><td><code>click</code></td><td>Clicks a point or the centre of a part (mouseDown/mouseUp …; <code>with</code> for modifier keys)</td></tr>
+<tr><td><code>play</code></td><td>Runs the stack on for <code>seconds</code> of its clock (default 1, at most 600), as the player does: idle, the game loop's stepFrame, sprites moving and hitting, physics, particles, timelines, card animations, messages sent with <code>send … in</code>. <code>keys</code> are held down all the while (keyHeld, actionHeld and the keysDown read them). Gives the ticks run (<code>frames</code>)</td></tr>
+<tr><td><code>screenshot</code></td><td>The current card as PNG, drawn by HyperZebra (<code>scale</code> 1-4; <code>card</code> goes there first; <code>view</code> looks at the 3D space from another place)</td></tr>
+<tr><td><code>list_presets3d</code></td><td>What can be made in the card's 3D space (sky, rooms, ground; buildings, vehicles, shapes; furniture, nature, roads), and the materials, textures and skies</td></tr>
+<tr><td><code>describe_preset3d</code></td><td>A preset's parameters (type, range, default, unit), parts, size and use</td></tr>
+<tr><td><code>make_model3d</code></td><td>Makes a model from a preset (at a position, or on another node)</td></tr>
+<tr><td><code>make_emitter3d</code></td><td>Makes a particle emitter (fire, smoke, rain …)</td></tr>
+<tr><td><code>build_scene3d</code></td><td>Builds the 3D space from a plan (sky, background, main, decor); the same plan always builds the same scene</td></tr>
+<tr><td><code>get_scene3d</code></td><td>The current card's and background's 3D space: settings and the node tree (key, id, name, kind, position, rotation, bounds, script lines)</td></tr>
+<tr><td><code>set_node3d</code></td><td>Sets a 3D node's properties (as <code>set … of model3D</code>); with <code>script</code>, gives its <code>problems</code> as set_script does</td></tr>
+<tr><td><code>list_shaders3d</code></td><td>The shaders a model can choose (built-in and the stack's own) and the shader language</td></tr>
+<tr><td><code>describe_shader3d</code></td><td>One shader's text, parameters and outputs (and problems for the stack's own)</td></tr>
+<tr><td><code>set_shader3d</code></td><td>Makes one of the stack's own shaders from text, makes it again, or gives it up (<code>delete</code>)</td></tr>
+<tr><td><code>reset_stack</code></td><td>Opens the stack again from its file (field texts, globals and the current card go back); unsaved script changes are applied again</td></tr>
+<tr><td><code>save_stack</code></td><td>Writes to the stack's file. Default <code>scripts</code>: only the changed scripts (and the stack's shaders). <code>all</code>: the whole working copy</td></tr>
+</tbody></table></div>
+<p>The running tools (<code>run_handler</code>, <code>evaluate</code>, <code>run_script</code>, <code>go_card</code>, <code>click</code>, <code>play</code>) all take <code>replies</code> (answers to answer/ask dialogs in order: a button name or <code>{&quot;button&quot;: …, &quot;text&quot;: …}</code>), <code>timeout</code>, and <code>screenshot</code> (also return an image of the card afterwards). When the scripts did something that is most likely a mistake (a global used without <code>global</code>, a misspelt variable, a chunk past the end of its text, <code>go</code> to a card that is not there…), the result has <code>warnings</code>: each with <code>message</code>, <code>kind</code>, <code>at</code>, <code>key</code>, <code>line</code> and <code>count</code>.</p>
+<p>Objects are named by <strong>key</strong> or by <strong>HyperZebraTalk reference</strong>. Keys do not change when things are renamed: <code>stack</code>, <code>card:3001</code>, <code>bg:2305</code>, <code>card:3001:button:2</code>, <code>bg:2305:field:1</code>, <code>card:3001:shape:3</code>, <code>card:3001:panel:1</code>, <code>card:3001:sprite:4</code>, <code>card:3001:node3D:12</code>, <code>behavior:5</code>. A reference is anything the stack understands, such as <code>card button &quot;OK&quot; of card &quot;Main&quot;</code>, <code>card sprite id 4 of card id 3001</code> or <code>model3D id 12 of card id 3001</code>.</p>
+<ul>
+<li>Sprites' and 3D nodes' scripts are read, written, searched, checked and saved like any part's (a node's also with <code>set_node3d</code>'s <code>script</code>). Sprites spawned by a run (<code>spawn sprite</code>) have no key, as they go when the card is left: change the script of their template2D (<code>behavior:N</code>) instead.</li>
+<li><code>evaluate</code> works out an expression as the message box does (variables are globals), so <code>gTicks + 1</code> and <code>a &amp; &quot;,&quot; &amp; b</code> can be written as they are.</li>
+</ul>
+<h3 id="safety-rules">Safety rules</h3>
+<ul>
+<li>Everything happens on a <strong>working copy</strong>. Script changes take effect at once (run and screenshot to check them), but nothing is written to the stack's file until <code>save_stack</code>.</li>
+<li><code>save_stack</code> by default (<code>scripts</code>) opens the stack on disk again and puts <strong>only the changed scripts</strong> into it: field texts and the current card changed by running are not saved. The previous code stays in the script editor's history (Changes and History…) as one step, so it can be undone in HyperZebra. Single-file .hzb stacks are written back as such.</li>
+<li><code>all</code> writes the whole working copy (when the assistant was asked to fill fields and the like).</li>
+<li>While there are unsaved changes, <code>open_stack</code> of another stack is refused (<code>discard_unsaved: true</code> drops them).</li>
+<li>Sealed stacks open too. A stack with only a password opens as it is; one with Private Access needs <code>password</code> (without it, or with a wrong one, the server says so and the assistant asks the user). <code>save_stack</code> seals the stack again with the same password.</li>
+<li>Save data written by runs (<code>savedValue</code>, <code>save game</code>) goes to <code>saves</code> in the server's working folder (a temporary one), never to the user's own saves (~/Library/Application Support/HyperZebra/Saves and the like). <code>hz run</code> and <code>hz test</code> do the same; <code>HZ_JAVA_OPTIONS=-Dhz.saves.dir=&lt;folder&gt;</code> puts it elsewhere.</li>
+<li>A stack made by a newer HyperZebra gets <code>readOnly</code> in <code>open_stack</code>'s result, and <code>save_stack</code> does not write it.</li>
+<li>If the same stack is open in HyperZebra, its autosave may overwrite what was saved: close it in HyperZebra before saving (the server's <code>instructions</code> tell the assistant this too).</li>
+<li>Results are compact JSON (one top-level key per line, one object of a list per line), which uses much less of the assistant's context than indented JSON.</li>
+<li>Standard output carries only JSON-RPC; the interpreter's log goes to standard error (<code>--quiet</code> drops it).</li>
+</ul>
+<h3 id="how-stacks-run-as-in-hz-run">How stacks run (as in hz run)</h3>
+<ul>
+<li>Except in <code>play</code>, <code>idle</code> is not sent. <code>wait</code> takes no real time (<code>--real-time</code> makes it take real time). Loops that never end, as in games, are stopped by the time limit (the error says "Timed out" and the line). If a run still does not return within 10 more seconds, the server exits.</li>
+<li>Games and animations are run with <code>play</code>: only the stack's clock moves, so ten seconds of <code>play</code> come back at once (in real time with <code>--real-time</code>). Input is <code>keys</code> (<code>open_stack</code>'s result lists the stack's <code>actions</code> with their keys); look at what happened with <code>evaluate</code> and <code>screenshot</code>.</li>
+<li>answer/ask take the <code>replies</code>, else their default button.</li>
+<li>The Home stack is not loaded. What the headless core cannot do (authoring commands such as <code>create card</code>, some 68K XCMDs) cannot be done here either.</li>
+<li>The checks (<code>problems</code>) are the script editor's. Words of the official extensions (Box2D's physics words, timeline, pixels) are not reported as unknown commands.</li>
+</ul>
+<h3 id="not-available-yet-2">Not available yet</h3>
+<ul>
+<li>Connecting to a running HyperZebra (IDE). The server works on the same stack in a separate process, so the assistant's changes do not show on screen at the same time (reopen the stack after saving).</li>
+<li>Tools to create or delete parts and cards, or to set properties directly (<code>run_script</code> can <code>set</code> properties).</li>
+<li>Tile layers, 2D particles and picture layers are not listed (they have no scripts; use <code>run_script</code> for them).</li>
+<li>Tools for working with Godot (the <code>godot_*</code> ones of the Godot interop plan).</li>
+<li>Saving only the 3D space's changes (<code>make_model3d</code> and the like): today <code>save_stack</code> mode <code>all</code> keeps them, together with whatever runs changed.</li>
+<li>Converting HyperCard stacks (open one in HyperZebra and save it as .hzb first).</li>
+</ul>
+</main>
+</body>
+</html>

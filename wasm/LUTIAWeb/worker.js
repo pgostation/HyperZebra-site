@@ -82,13 +82,16 @@ function drawing() {
         canvas.addEventListener("contextlost", lost); canvas.addEventListener("contextrestored", lost);
       }
       canvas.hzLost = false; canvas.hzGen = self.hz.gen;
-      const data = c.createImageData(w, h), d = data.data;
-      for (let i = 0, j = 0; i < px.length; i++, j += 4) {
-        const p = px[i];
-        d[j] = (p >> 16) & 255; d[j + 1] = (p >> 8) & 255; d[j + 2] = p & 255; d[j + 3] = (p >>> 24) & 255;
-      }
-      c.putImageData(data, 0, 0);
+      // (px: the canvas's own bytes R, G, B, A, one Int32 each: CanvasGfx swapped red and blue, so the buffer is put as it is)
+      c.putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset, w * h * 4), w, h), 0, 0);
       return canvas;
+    },
+    /** a region of a picture's canvas refilled (CanvasGfx: only that changed); false: the canvas is not one to fill in place */
+    imagePart(into, px, x, y, w, h) {
+      const ic = into.getContext("2d", { willReadFrequently: true });
+      if (into.hzLost || into.hzGen !== self.hz.gen || (ic && ic.isContextLost && ic.isContextLost())) return false;
+      ic.putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset, w * h * 4), w, h), x, y);
+      return true;
     },
     font(css) {
       if (css === fontNow) return;
@@ -96,11 +99,15 @@ function drawing() {
       const c = ctx(); c.font = css; c.textBaseline = "alphabetic";
     },
     metric(which) {
-      let m = metrics.get(fontNow);
+      // (keyed by the canvas's own font when the one set last is forgotten - reset: after a restore, and at each call on an
+      // offscreen canvas, OffscreenGfx - not by "": every font measured then had the first one's ascent, and the music
+      // video's short outlined fields, drawn on an effect's layer, put their text below themselves, out of sight)
+      const key = fontNow || ctx().font;
+      let m = metrics.get(key);
       if (!m) {
         const t = ctx().measureText("Hgjp日本");
         m = [Math.round(t.fontBoundingBoxAscent || t.actualBoundingBoxAscent || 10), Math.round(t.fontBoundingBoxDescent || t.actualBoundingBoxDescent || 3)];
-        metrics.set(fontNow, m);
+        metrics.set(key, m);
       }
       return m[which];
     },
@@ -216,15 +223,22 @@ self.onmessage = async (e) => {
     text: new Uint16Array(m.text),
     // the microphone's ring (player.js writes it): header {written, rate, state, available}, then the samples
     mic: m.mic ? { header: new Int32Array(m.mic, 0, 4), data: new Int16Array(m.mic, 16) } : null,
+    // start task "fetchURL" (WebHost net…, player.js net): the piece of a body the page put there, and its Content-Type
+    net: m.net ? { type: new Uint16Array(m.net, 0, 256), data: new Int8Array(m.net, 512) } : null,
     canvas: null, ctx: null,
     stack: m.stack ? new Int8Array(m.stack) : null,
     name: m.name || "",
+    /** the player's own bindings for the stack's actions, kept by the page (INPUT-TOUCH-PWA-SPEC-ja.md §3.5) */
+    playerActions: m.playerActions || "",
+    /** the games' save data the page keeps (IndexedDB hyperzebra-saves): key "<saveId>/<slot>" → the slot's JSON */
+    saves: new Map((m.saves || []).map((s) => [s.key, s.json])),
     /** the other stacks of the work (the stacks it uses or goes to: Export for Web packs them beside it), [{name, bytes}] */
     others: (m.others || []).map((o) => ({ name: o.name, bytes: new Int8Array(o.bytes) })),
     /** what the page kept of its stacks (the player's saves, IndexedDB), [{name, fingerprint, bytes}] */
     // (with the stack's painted pictures, HzPaint: files of {path, bytes})
     /** the files the stack wrote or the user brought in on the page's visits before (player.js kept.docs), [{path, bytes}] */
-    docs: (m.docs || []).map((d) => ({ path: d.path, bytes: new Int8Array(d.bytes) })),
+    // (null bytes: a file kept as gone, the classic player's dropFile)
+    docs: (m.docs || []).map((d) => ({ path: d.path, bytes: d.bytes == null ? null : new Int8Array(d.bytes) })),
     saved: (m.saved || []).map((o) => ({ name: o.name, fingerprint: o.fingerprint, bytes: new Int8Array(o.bytes),
       files: (o.files || []).map((f) => ({ path: f.path, bytes: new Int8Array(f.bytes) })) })),
     /** HyperZebra's language catalog the page chose (lang/<tag>.po), {tag, bytes}, or null (English) */
@@ -266,6 +280,7 @@ self.onmessage = async (e) => {
       // for ever (MONOKLOCK at 4.4x: the card white until the pane was shown and the next card; at 1:1 it never failed)
       if (self.hz.canvas && self.hz.canvasLost()) { self.hz.gen++; self.hz.cpuCard = true; }
       self.hz.canvas = new OffscreenCanvas(W, H);
+      self.hz.base = null; // (the layer over the 3D is made again for it: overLayer)
       self.hz.lost = false;
       // its graphics thrown away and given back empty: the card drawn again (redrawAsked)
       self.hz.canvas.addEventListener("contextrestored", () => { self.hz.missed = true; });
@@ -292,18 +307,44 @@ self.onmessage = async (e) => {
       ctx.imageSmoothingEnabled = false;
       return { canvas, ctx };
     },
-    /** the drawing helpers on that canvas from now on (null: the card's again) */
+    /** the drawing helpers on that canvas from now on (null: the layer being drawn again, the card's canvas or the one over
+     *  the 3D) */
     use(o) {
-      self.hz.ctx = o ? o.ctx : self.hz.canvas.getContext("2d");
+      self.hz.ctx = o ? o.ctx : self.hz.base || self.hz.canvas.getContext("2d");
       self.hz.g.reset();
     },
+    /** The card's 3D space composed by the page (3D-BASIC-SPEC-ja.md §9; WebHost.overCanvas): a second canvas the card's size
+     *  and scale for the layer over the 3D, made again with the card's canvas (gen). layer(true) draws on it from now on,
+     *  layer(false) on the card's canvas again */
+    over: null, base: null,
+    overLayer() {
+      const c = self.hz.canvas, o = self.hz.over;
+      if (o && o.gen === self.hz.gen && o.canvas.width === c.width && o.canvas.height === c.height) return o;
+      const canvas = new OffscreenCanvas(c.width, c.height), ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      if (self.hz.scale !== 1) ctx.setTransform(c.width / self.hz.cardW, 0, 0, c.height / self.hz.cardH, 0, 0);
+      self.hz.over = { canvas, ctx, gen: self.hz.gen };
+      return self.hz.over;
+    },
+    layer(over) {
+      self.hz.base = over ? self.hz.overLayer().ctx : null;
+      self.hz.ctx = self.hz.base || self.hz.canvas.getContext("2d");
+      self.hz.g.reset();
+    },
+    /** the 3D views of the frame being drawn: key, x, y, width, height each (canvas pixels; WebScene3d.post) */
+    views: [],
+    /** the frame being drawn has a 3D space drawn into the card's picture, not composed (WebScene3d.render: a transition, a
+     *  frame that could not be told from its calls): the Apple app's portal stays open over it (native3d.js) */
+    world: false,
     /** the frame drawn so far, to the page; the canvas keeps it (the next frame draws over it). The page counts the frames it
      *  showed (shared word 12): with two still on their way (the page held up: busy, hidden, a screen capture) this one waits
      *  up to 50 ms, then is skipped, and the card is drawn again once the page has caught up (redrawAsked: missed). A frame
      *  whose ImageBitmap the browser cannot make (out of graphics memory with frames piling up) is skipped too: it ended the
      *  player. */
     sent: 0,
-    present() {
+    /** whole: the next frame draws every pixel again (the classic player's screen): the canvas is left empty, not given this
+     *  frame back (a copy of the whole screen each frame) */
+    present(whole) {
       const sh = self.hz.shared, c = self.hz.canvas;
       let shown = Atomics.load(sh, FRAMES_SHOWN);
       if (self.hz.sent - shown >= 2) { Atomics.wait(sh, FRAMES_SHOWN, shown, 50); if (self.hz.sent - Atomics.load(sh, FRAMES_SHOWN) >= 2) { self.hz.missed = true; return; } }
@@ -316,14 +357,45 @@ self.onmessage = async (e) => {
         self.hz.lostSeen = true; self.hz.missed = true; self.hz.lost = true; return;
       }
       self.hz.missed = false;
-      const x = self.hz.ctx; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(b, 0, 0); x.restore(); // (pixel for pixel, at any scale)
+      if (!whole) { const x = self.hz.ctx; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(b, 0, 0); x.restore(); } // (pixel for pixel, at any scale)
       self.hz.sent++;
+      self.hz.views = [];
+      const world = self.hz.world;
+      self.hz.world = false;
       // the card's own size with it: the page maps the pointer to card pixels
-      self.postMessage({ kind: "frame", bitmap: b, cardW: self.hz.cardW, cardH: self.hz.cardH }, [b]);
+      self.postMessage({ kind: "frame", bitmap: b, world, cardW: self.hz.cardW, cardH: self.hz.cardH }, [b]);
+    },
+    /** A frame the page composes (3D-BASIC-SPEC-ja.md §9): the layer under the 3D (the card's canvas) and the one over it,
+     *  when they were drawn this time (layers; else the page keeps those it has), and the 3D views to draw between them. Held
+     *  back as present holds frames back */
+    presentComposed(layers) {
+      const sh = self.hz.shared, c = self.hz.canvas;
+      let shown = Atomics.load(sh, FRAMES_SHOWN);
+      if (self.hz.sent - shown >= 2) { Atomics.wait(sh, FRAMES_SHOWN, shown, 50); if (self.hz.sent - Atomics.load(sh, FRAMES_SHOWN) >= 2) { self.hz.missed = true; self.hz.views = []; return; } }
+      if (self.hz.canvasLost()) { self.hz.missed = true; self.hz.views = []; return; }
+      let b = null, o = null;
+      if (layers) {
+        const over = self.hz.overLayer();
+        try { b = c.transferToImageBitmap(); o = over.canvas.transferToImageBitmap(); }
+        catch (e) {
+          if (!self.hz.lostSeen) console.warn("A frame of the card could not be made, the card's canvas is made again: " + e);
+          self.hz.lostSeen = true; self.hz.missed = true; self.hz.lost = true; self.hz.views = []; return;
+        }
+        // (each canvas keeps its frame: the next draws over it)
+        for (const [ctx, bm] of [[self.hz.canvas.getContext("2d"), b], [over.ctx, o]]) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bm, 0, 0); ctx.restore(); }
+      }
+      self.hz.missed = false;
+      self.hz.sent++;
+      const views = self.hz.views;
+      self.hz.views = [];
+      self.hz.world = false;
+      self.postMessage({ kind: "frame", bitmap: b, over: o, views, cardW: self.hz.cardW, cardH: self.hz.cardH }, b ? [b, o] : []);
     },
   };
   self.hz.g = drawing();
   self.hz.glyphs = glyphs();
+  self.hz.stats = !!m.stats; // (?stats=1: the numbers over the card, as showStats)
+  self.hz.compose3d = m.compose3d !== false; // (the page composes the card's 3D: ?compose3d=0 in its address does not)
   self.hz.resize(m.width || 512, m.height || 342);
   // --log (the page's ?log): what the player prints (System.out/err reach the worker's console) also goes to the page
   if ((m.args || []).includes("--log")) for (const k of ["log", "info", "warn", "error", "debug"]) {
@@ -333,6 +405,13 @@ self.onmessage = async (e) => {
   try {
     // player.wasm, or player-68k.wasm for a stack with 68K externals (the page names it: data-wasm, ?wasm=)
     // (the bytes the page downloaded with its progress bar, else the file)
+    // the official extensions the page downloaded (Box2D…): compiled now, so the player instantiates one synchronously when
+    // the stack first calls it (WebExtensions.java); none at all for a stack that declares none
+    self.hzExtensions = {};
+    for (const x of m.extensions || []) {
+      try { self.hzExtensions[x.id] = await WebAssembly.compile(x.bytes); }
+      catch (err) { console.warn("The extension " + x.id + " could not be compiled: " + err); }
+    }
     const teavm = await TeaVM.wasmGC.load(m.wasmBytes ? new Uint8Array(m.wasmBytes) : m.wasm || "player.wasm");
     self.postMessage({ kind: "loaded" });
     teavm.exports.main(m.args || []);

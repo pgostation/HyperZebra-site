@@ -10,7 +10,25 @@
     <loc>https://pgostation.github.io/HyperZebra-site/apps/train-set/</loc>
   </url>
   <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/docs/</loc>
+  </url>
+  <url>
     <loc>https://pgostation.github.io/HyperZebra-site/en/</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/en/apps/</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/en/apps/clarisworks/</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/en/apps/train-set/</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/en/docs/</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/en/wasm/</loc>
   </url>
   <url>
     <loc>https://pgostation.github.io/HyperZebra-site/</loc>
@@ -19,6 +37,42 @@
     <loc>https://pgostation.github.io/HyperZebra-site/wasm/LUTIAWeb/</loc>
   </url>
   <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/wasm/hozuki-night/</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/wasm/prism-isles/</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/wasm/starwell/</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/wasm/neon-rift/</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/wasm/neon-stack/</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/wasm/3d-shader-gallery/</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/wasm/glyph-corridor/</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/wasm/old-pond/</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/wasm/glider-pro/</loc>
+  </url>
+  <url>
     <loc>https://pgostation.github.io/HyperZebra-site/wasm/</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/hyperzebratalk-syntax.html</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/hyperzebra-stack-format.html</loc>
+  </url>
+  <url>
+    <loc>https://pgostation.github.io/HyperZebra-site/hyperzebra-guide.html</loc>
   </url>
 </urlset>
