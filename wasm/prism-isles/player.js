@@ -410,7 +410,12 @@
     // On visionOS the app draws the scene it shows itself, but the card's other 3D views - Hozuki Night's face beside the
     // talk - are the page's to draw with WebGPU: the page opened no device there to save memory (2026-12-04), and the face
     // was never seen (2026-12-06). Where WebGPU is missing, the visionOS simulator, the frames are still kept as for VR)
-    const scene3dOptions = { xr: undefined, webgl: /[?&]webgl3d=1/.test(location.search), noStore: nativeHost, noGpu: false };
+    const scene3dOptions = { xr: undefined, webgl: /[?&]webgl3d=1/.test(location.search), noStore: nativeHost, noGpu: false,
+      // WebGPU gave up here (lost, failing, not answering: Safari with its graphics process in trouble, 2026-12-13): the 3D is
+      // drawn in Java from then on, a big scene a frame in seconds - the line under the card says why it went slow
+      problem: () => status(/^ja\b/i.test(navigator.language || "")
+        ? "3Dをグラフィックス機能で描けなくなったため、ゆっくり描いています。ブラウザを再起動すると直ることがあります。"
+        : "The 3D can no longer be drawn with the graphics hardware, so it is drawn slowly. Restarting the browser may help.") };
     function scene3dMessage(m) {
       if (scene3d) { scene3d.message(m); return; }
       if (scene3dWaiting) { scene3dWaiting.push(m); return; }

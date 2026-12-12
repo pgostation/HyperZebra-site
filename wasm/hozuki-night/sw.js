@@ -4,7 +4,7 @@
 // An export made an app (PwaExport, INPUT-TOUCH-PWA-SPEC-ja.md §5.2) fills in VERSION and FILES: the page's files are kept
 // in a cache of that version and served from it (the page opens offline); an export put on the server later installs beside
 // it and waits until the page says (its "new version" bar: {kind: "skipWaiting"}); the older caches go when it takes over.
-const VERSION = "mxkhlho3-826bcc54";
+const VERSION = "mxkkwwtu-826bcc54";
 const FILES = ["CREDITS.txt", "Hozuki Night.hzb", "Licenses/license-1.txt", "TeaVM-LICENSE.txt", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "index.html", "lang/de.po", "lang/es.po", "lang/fr.po", "lang/index.txt", "lang/it.po", "lang/ja.po", "lang/ko.po", "lang/pt.po", "lang/zh-Hans.po", "lang/zh-Hant.po", "manifest.webmanifest", "player.js", "player.wasm", "scene3d-gl.js", "scene3d.js", "wasm-gc-runtime.min.js", "worker.js", "xr.js"];
 // Caches belong to the whole site (the origin), and one site may have several exports in folders of their own (GitHub Pages:
 // …/wasm/starwell/, …/wasm/neon-rift/): a cache's name ends in its export's folder (the worker's scope), and a worker clears

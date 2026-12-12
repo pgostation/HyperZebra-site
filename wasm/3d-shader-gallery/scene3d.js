@@ -44,16 +44,27 @@ self.hzScene3d = function (wake, options) {
   /** pictures drawn so far: with WebGPU, with WebGL, not drawn (a VR session showing) - for tests and the curious */
   const drawn = { webgpu: 0, webgl: 0, skipped: 0, composed: 0 };
 
+  /** WebGPU cannot draw here, or stopped drawing (lost, failing or not answering): the scenes are drawn in Java from now on,
+   *  and the worker draws the card again (state[1]) so a 3D space it left to the page is not left white; where a headset can
+   *  be used the frames still come, kept for VR only */
+  let failed = false;
+  function fail(why, quiet) {
+    if (failed) return;
+    failed = true;
+    console.warn("3D drawn without the graphics card: " + why);
+    // (the page tells the player too - Java draws a big scene a frame in seconds, which looks like a hang - but not a browser
+    // that simply has no WebGPU: there it was always so)
+    if (!quiet && options.problem) { try { options.problem(why); } catch (e) {} }
+    device = null; noGpu = true;
+    if (options.xr) ready(3); else { Atomics.store(state, 0, -1); Atomics.add(state, 1, 1); wake(); }
+  }
+  /** how long WebGPU may take to start (a browser whose graphics process hangs never settles its promises: Safari, 2026-12-13) */
+  const START_WAIT_MS = 8000;
+
   function init(m) {
     state = new Int32Array(m.state);
     glsl = m.glsl;
     if (options.xr) Atomics.store(state, 3, 1);
-    // (no WebGPU: the scenes are drawn in Java; where a headset can be used the frames still come, kept for VR only)
-    const fail = (why) => {
-      console.warn("3D drawn without the graphics card: " + why);
-      device = null; noGpu = true;
-      if (options.xr) ready(3); else { Atomics.store(state, 0, -1); wake(); }
-    };
     const webgl = (why) => { // (the check mode: the card's pictures drawn as a VR headset draws the scene)
       loadGl().then(() => {
         const canvas = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(1, 1) : document.createElement("canvas");
@@ -66,17 +77,22 @@ self.hzScene3d = function (wake, options) {
     if (options.webgl) { webgl("webgl3d=1"); return; }
     // (the visionOS app draws the 3D itself: the frames still come - kept as for a headset - but nothing is drawn here)
     if (options.noGpu) { device = null; noGpu = true; ready(3); return; }
-    if (!navigator.gpu) { fail("this browser has no WebGPU"); return; }
+    if (!navigator.gpu) { fail("this browser has no WebGPU", true); return; }
+    let settled = false;
+    const late = setTimeout(() => { if (!settled) { settled = true; fail("WebGPU did not start in " + START_WAIT_MS / 1000 + " s"); } }, START_WAIT_MS);
     navigator.gpu.requestAdapter({ powerPreference: "high-performance" })
       .then((a) => { if (!a) throw new Error("no graphics adapter"); return a.requestDevice(); })
       .then((d) => {
+        if (settled) { d.destroy(); return; } // (too late: the scenes are drawn in Java by now)
+        settled = true; clearTimeout(late);
         device = d; queue = d.queue;
-        d.lost.then((info) => { if (info.reason !== "destroyed") fail("the graphics card was lost: " + info.message); });
+        // (this page never destroys its device: a loss of any reason - Safari's graphics process restarting - is a failure)
+        d.lost.then((info) => { if (device === d) fail("the graphics card was lost: " + (info.message || info.reason)); });
         d.onuncapturederror = (e) => console.warn("3D (WebGPU): " + e.error.message);
         setUp(m.wgsl);
         ready(1);
       })
-      .catch((e) => fail(String(e && e.message || e)));
+      .catch((e) => { settled = true; clearTimeout(late); fail(String(e && e.message || e)); });
   }
 
   /** Drawing here can start (1 WebGPU, 2 WebGL): the worker draws the card again, so a still scene it drew meanwhile in Java
@@ -298,10 +314,17 @@ self.hzScene3d = function (wake, options) {
       return;
     }
     if (!device) { Atomics.store(head, 3, 0); return; }
-    const t = target(key, w, h, samples, m.result);
-    const enc = encode(m, t);
-    enc.copyTextureToBuffer({ texture: t.color }, { buffer: t.read, bytesPerRow: t.row, rowsPerImage: h }, { width: w, height: h });
-    queue.submit([enc.finish()]);
+    let t;
+    try {
+      t = target(key, w, h, samples, m.result);
+      const enc = encode(m, t);
+      enc.copyTextureToBuffer({ texture: t.color }, { buffer: t.read, bytesPerRow: t.row, rowsPerImage: h }, { width: w, height: h });
+      queue.submit([enc.finish()]);
+    } catch (e) { // (no picture comes: the worker draws it in Java, and every one after it)
+      fail("a 3D picture could not be drawn: " + (e && e.message || e));
+      Atomics.store(head, 3, 0);
+      return;
+    }
     drawn.webgpu++;
     t.mapping = true;
     const read = t.read;
@@ -464,12 +487,61 @@ self.hzScene3d = function (wake, options) {
    *  shows that one itself, in its portal: its place left clear); false when nothing can draw here */
   function compose(views, canvas, cw, ch, cut) {
     if (!device || (xrShowing && !cut)) return false;
+    // (the worker left the card's 3D to this page: when it cannot be drawn here the card showed white where the 3D was, and
+    // stayed so - Safari with its graphics process in trouble, 2026-12-13 - so WebGPU is given up and Java draws it)
+    if (stalled()) { fail("the graphics card did not answer for " + HANG_MS / 1000 + " s"); return false; }
+    const d = device, scopes = watch(d);
+    try {
+      composeViews(views, canvas, cw, ch, cut);
+    } catch (e) {
+      fail("the card's 3D could not be drawn: " + (e && e.message || e));
+      return false;
+    } finally {
+      checked(d, scopes);
+    }
+    return true;
+  }
+
+  /** WebGPU's errors do not throw: each composed frame is watched (error scopes), and the 3D given up after errors in
+   *  FAILED_FRAMES frames in a row (one bad frame is let pass: a texture being made again). A graphics card that stopped
+   *  answering draws nothing and says nothing: frames submitted but not done for HANG_MS while the page is seen give it up too */
+  const FAILED_FRAMES = 3, HANG_MS = 5000, SCOPES = ["internal", "out-of-memory", "validation"];
+  let badFrames = 0, workSince = 0;
+  function watch(d) {
+    let n = 0;
+    for (const f of SCOPES) { try { d.pushErrorScope(f); n++; } catch (e) {} } // (a browser without one of them: the others)
+    return n;
+  }
+  function checked(d, scopes) {
+    const pops = [];
+    for (let i = 0; i < scopes; i++) pops.push(d.popErrorScope().catch(() => null));
+    Promise.all(pops).then((errors) => {
+      if (device !== d) return;
+      const e = errors.find((x) => x);
+      if (!e) { badFrames = 0; return; }
+      if (++badFrames === 1) console.warn("3D (WebGPU): " + e.message);
+      if (badFrames >= FAILED_FRAMES) fail("WebGPU could not draw the card's 3D: " + e.message);
+    });
+    if (!workSince) {
+      workSince = performance.now();
+      d.queue.onSubmittedWorkDone().then(() => { if (device === d) workSince = 0; }, () => {});
+    }
+  }
+  function stalled() {
+    if (!workSince) return false;
+    if (document.visibilityState !== "visible") { workSince = performance.now(); return false; } // (a hidden page's time not counted)
+    return performance.now() - workSince > HANG_MS;
+  }
+
+  function composeViews(views, canvas, cw, ch, cut) {
     if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
     const format = navigator.gpu.getPreferredCanvasFormat();
     if (!canvasCtx || canvasCtx.canvas !== canvas || canvasCtx.hzFormat !== format) {
-      canvasCtx = canvas.getContext("webgpu");
-      canvasCtx.configure({ device, format, alphaMode: "premultiplied" });
-      canvasCtx.hzFormat = format;
+      const c = canvas.getContext("webgpu");
+      if (!c) throw new Error("no WebGPU canvas");
+      c.configure({ device, format, alphaMode: "premultiplied" });
+      c.hzFormat = format;
+      canvasCtx = c;
     }
     const pipe = blitPipeline(format), placed = [];
     for (let i = 0; i + 4 < views.length; i += 5) {
