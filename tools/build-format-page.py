@@ -134,12 +134,23 @@ def convert(md):
                 m = re.match(r"(\s*)([-*]|\d+\.)\s+(.*)", lines[i])
                 if not m:
                     break
-                item = [m.group(3)]
+                item, blocks = [m.group(3)], ""
                 i += 1
                 while i < len(lines) and lines[i].startswith("  ") and lines[i].strip() and not re.match(r"\s*([-*]|\d+\.)\s", lines[i]):
+                    if lines[i].strip().startswith("```"):  # fenced code of the item, less its indent
+                        indent = len(lines[i]) - len(lines[i].lstrip())
+                        i += 1
+                        code = []
+                        while i < len(lines) and not lines[i].strip().startswith("```"):
+                            code.append(lines[i][indent:] if not lines[i][:indent].strip() else lines[i])
+                            i += 1
+                        i += 1
+                        blocks += (inline(" ".join(item)) if item else "") + "<pre><code>" + html.escape("\n".join(code)) + "</code></pre>"
+                        item = []
+                        continue
                     item.append(lines[i].strip())
                     i += 1
-                out.append("<li>" + inline(" ".join(item)) + "</li>")
+                out.append("<li>" + blocks + (inline(" ".join(item)) if item else "") + "</li>")
                 if i < len(lines) and not lines[i].strip():
                     j = i + 1
                     if j < len(lines) and re.match(r"(\s*)([-*]|\d+\.)\s+", lines[j]):

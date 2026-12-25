@@ -18,7 +18,7 @@ nav ul{columns:2;padding-left:1.2em}@media (max-width:600px){nav ul{columns:1}}
 </head>
 <body>
 <h1>HyperZebraTalk syntax reference</h1>
-<p>HyperZebraTalk is the scripting language of <a href="https://github.com/pgostation/HyperZebra">HyperZebra</a>: HyperCard 2.x HyperTalk plus HyperZebra's extensions. This page lists every entry of the reference built into HyperZebra's script editor (761 entries, 395 of them HyperZebra extensions). It is generated from the application's source and meant mainly for AI tools; people can use the Reference Manual in the application. Generated 2026-12-12.</p>
+<p>HyperZebraTalk is the scripting language of <a href="https://github.com/pgostation/HyperZebra">HyperZebra</a>: HyperCard 2.x HyperTalk plus HyperZebra's extensions. This page lists every entry of the reference built into HyperZebra's script editor (832 entries, 466 of them HyperZebra extensions). It is generated from the application's source and meant mainly for AI tools; people can use the Reference Manual in the application. Generated 2026-12-25.</p>
 <h2 id="notation">Notation</h2>
 <ul>
 <li><code>[...]</code> is optional; <code>a|b</code> chooses one of the words (the alternatives never contain spaces).</li>
@@ -32,29 +32,30 @@ nav ul{columns:2;padding-left:1.2em}@media (max-width:600px){nav ul{columns:1}}
 </ul>
 <nav aria-label="Sections"><h2 id="sections">Sections</h2>
 <ul>
-<li><a href="#cmd">Commands</a> (147)</li>
-<li><a href="#func">Functions</a> (126)</li>
-<li><a href="#ctrl">Control structures</a> (31)</li>
+<li><a href="#cmd">Commands</a> (155)</li>
+<li><a href="#func">Functions</a> (138)</li>
+<li><a href="#ctrl">Control structures</a> (34)</li>
 <li><a href="#chunk">Chunks</a> (20)</li>
 <li><a href="#op">Operators</a> (13)</li>
 <li><a href="#const">Constants</a> (10)</li>
-<li><a href="#obj">Object references</a> (26)</li>
-<li><a href="#msg">Messages</a> (56)</li>
+<li><a href="#obj">Object references</a> (27)</li>
+<li><a href="#msg">Messages</a> (70)</li>
 <li><a href="#prop-effects">Properties: Appearance effects</a> (12)</li>
 <li><a href="#prop-button">Properties: Button</a> (44)</li>
-<li><a href="#prop-field">Properties: Field</a> (32)</li>
+<li><a href="#prop-field">Properties: Field</a> (33)</li>
 <li><a href="#prop-shape">Properties: Shape</a> (41)</li>
-<li><a href="#prop-card">Properties: Card</a> (11)</li>
+<li><a href="#prop-card">Properties: Card</a> (16)</li>
 <li><a href="#prop-stack">Properties: Stack</a> (31)</li>
 <li><a href="#prop-panel">Properties: Panel</a> (9)</li>
 <li><a href="#prop-window">Properties: Window &amp; movie</a> (13)</li>
 <li><a href="#prop-menu">Properties: Menu</a> (4)</li>
 <li><a href="#prop-paint">Properties: Paint</a> (25)</li>
-<li><a href="#prop-global">Properties: HyperCard (global)</a> (30)</li>
-<li><a href="#coll">Collections, JSON, web</a> (19)</li>
+<li><a href="#prop-global">Properties: HyperCard (global)</a> (33)</li>
+<li><a href="#coll">Collections, JSON, web</a> (22)</li>
 <li><a href="#bin">Binary data &amp; images</a> (28)</li>
-<li><a href="#3d">3D space</a> (26)</li>
-<li><a href="#physics">Physics</a> (7)</li>
+<li><a href="#3d">3D space</a> (30)</li>
+<li><a href="#rtc">Calls and network play</a> (16)</li>
+<li><a href="#physics">Physics</a> (8)</li>
 </ul>
 </nav>
 <main>
@@ -156,7 +157,7 @@ spawn [card|bkgnd] tileLayer2D [&lt;name&gt;] [with tileset2D &lt;tileset&gt;] [
 <h3>shake</h3>
 <pre><code>shake camera|card [&lt;strength&gt;] [for &lt;time&gt; seconds] [with frequency &lt;n&gt;] [and rotation &lt;degrees&gt;]
 stop shaking camera|card</code></pre>
-<p>Shakes the sprite layer (camera) or the whole card (card), from the strength (pixels, 8) down to 0 over the time (0.3 seconds). Only the drawing moves; the player can turn shakes off</p>
+<p>Shakes the sprite layer and the card&#x27;s 3D space (camera) or the whole card (card), from the strength (pixels, 8) down to 0 over the time (0.3 seconds). Only the drawing moves; the player can turn shakes off</p>
 <p class="meta">HyperZebra extension</p>
 </article>
 <article id="cmd-create-emitter2d">
@@ -181,6 +182,58 @@ stop emitter3D &lt;emitter&gt; now</code></pre>
 <h3>reveal</h3>
 <pre><code>reveal &lt;field&gt; [at &lt;n&gt; chars per second] [from &lt;n&gt;]</code></pre>
 <p>Shows the field&#x27;s characters one after another, a typewriter (the revealSpeed when no speed is given), waiting after punctuation (revealPause); revealDone goes to the field when all show. The player can have text shown at once</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="cmd-start-dialogue">
+<h3>start dialogue</h3>
+<pre><code>start dialogue &lt;name&gt; [with &lt;value&gt;, …] [in panel &lt;panel&gt;|in &lt;field&gt;]</code></pre>
+<p>Shows a dialogue written in a script (dialogue … end dialogue) in the card&#x27;s panel &quot;Dialogue&quot;, after the running handlers have ended. The script goes on: what comes next is written in the dialogue or in on dialogueDone</p>
+<p class="meta">Example:</p>
+<pre><code>start dialogue &quot;Gate&quot; with the short name of me</code></pre>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="cmd-stop-dialogue">
+<h3>stop dialogue</h3>
+<pre><code>stop dialogue</code></pre>
+<p>Ends the dialogue at once and hides its window; no dialogueDone is sent</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="cmd-advance-dialogue">
+<h3>advance dialogue</h3>
+<pre><code>advance dialogue [with choice &lt;n&gt;|&lt;text&gt;]</code></pre>
+<p>Does what the player&#x27;s click does: shows the rest of the line, or goes on to the next; with choice, takes that choice of those shown (its number or its words)</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="cmd-create-dialogue-window">
+<h3>create dialogue window</h3>
+<pre><code>create dialogue window [&quot;&lt;name&gt;&quot;]</code></pre>
+<p>Makes the panel a dialogue is shown in: the fields Text and Name, the mark Next, the buttons Choice 1 to Choice 4 and the button Face, which shows the icon named as the speaker, or speaker and face (Objects &gt; New Dialogue Window); copy a button for Choice 5 to 8</p>
+<p class="meta">HyperZebra extension. Also in: Properties: Panel</p>
+</article>
+<article id="cmd-tween">
+<h3>tween</h3>
+<pre><code>tween the &lt;property&gt; of &lt;object&gt; [from &lt;value&gt;] to|by &lt;value&gt; in &lt;time&gt; seconds|ticks|milliseconds [with easing &lt;curve&gt;] [after &lt;time&gt; seconds] [looping [&lt;n&gt; times]] [back and forth] [as &lt;name&gt;]
+tween &lt;name&gt; from &lt;value&gt; to|by &lt;value&gt; in &lt;time&gt; seconds</code></pre>
+<p>Changes a property (numbers, a place, a colour, a 3D turn) from its value now to another over a time; the script goes on. The second form changes a value of its own, sent as tweenStep. At the end tweenDone goes to the object. A set of the property, another tween of it or leaving the card ends it. Curves: linear, ease, easeIn, easeOut, overshoot, bounce, elastic (ease when none is given)</p>
+<p class="meta">Example:</p>
+<pre><code>tween the loc of card button &quot;OK&quot; to 320,200 in 0.5 seconds with easing &quot;easeOut&quot;</code></pre>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="cmd-stop-tween">
+<h3>stop tween</h3>
+<pre><code>stop tween &lt;name&gt;
+stop tweens [of &lt;object&gt;]
+stop tweens at end</code></pre>
+<p>Stops the tweens of that name, of an object, or all of the card where they are now; with at end, at the value they were going to. No tweenDone is sent</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="cmd-walk2d">
+<h3>walk2D</h3>
+<pre><code>walk2D &lt;sprite&gt; to &lt;x,y&gt;|cell &lt;column,row&gt; [of &lt;tileLayer2D&gt;]|&lt;sprite&gt; [within &lt;pixels&gt;] [at speed &lt;pixels a second&gt;]
+stop walk2D &lt;sprite&gt;</code></pre>
+<p>Walks a sprite round the walls to a point of the stage, a cell or another sprite, which it follows as it moves. The walls are the solid and platform tiles of the card&#x27;s tile layers, tiles with a walkCost of 0 and sprites and parts with obstacle; with a walkable shape on the card it stays inside the walkable shapes. Its hit box goes through where it fits. It gets walkEnd2D at the end. The result is unreachable when it can only get near. Setting its place or velocity, a tween of its place or stop walk2D ends the walk</p>
+<p class="meta">Example:</p>
+<pre><code>walk2D sprite &quot;Cat&quot; to stageLoc(the clickLoc) at speed 120</code></pre>
 <p class="meta">HyperZebra extension</p>
 </article>
 <article id="cmd-put">
@@ -832,6 +885,18 @@ play &quot;harpsichord&quot; tempo 200 &quot;c4q d e f g&quot;</code></pre>
 <h3>play stop looping</h3>
 <pre><code>play stop looping</code></pre>
 <p>Stops only the looping sound</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="cmd-play-on-soundchannel">
+<h3>play on soundChannel</h3>
+<pre><code>play &lt;sound&gt; on soundChannel &lt;name&gt; [looping] [with fade &lt;time&gt; seconds|ticks|milliseconds]
+play stop on soundChannel &lt;name&gt; [with fade &lt;time&gt; seconds]
+play stop looping on soundChannel &lt;name&gt;</code></pre>
+<p>Plays at once on a channel of sounds with a name, over the ones playing there. looping: the channel&#x27;s tune, in place of the one before; the same tune again just goes on. with fade: the new one comes in as the old one goes out, over that time</p>
+<p class="meta">Example:</p>
+<pre><code>play &quot;Coin&quot; on soundChannel &quot;Effects&quot;
+play &quot;Cave&quot; on soundChannel &quot;Music&quot; looping with fade 2 seconds
+play stop on soundChannel &quot;Music&quot; with fade 1 second</code></pre>
 <p class="meta">HyperZebra extension</p>
 </article>
 <article id="cmd-speak">
@@ -1530,7 +1595,7 @@ actionReleased(&lt;action&gt;)</code></pre>
 <h3>actionAxis</h3>
 <pre><code>actionAxis(&lt;action&gt;)
 actionVector(&lt;action&gt;)</code></pre>
-<p>An axis action (move x) from -1 to 1, and two of them (move x and move y) as x,y no longer than 1</p>
+<p>An axis action (move x; look x and look y: the right stick) from -1 to 1, and two of them (move x and move y) as x,y no longer than 1</p>
 <p class="meta">HyperZebra extension</p>
 </article>
 <article id="func-touches">
@@ -1568,6 +1633,47 @@ padPressed(&lt;button&gt;)
 padReleased(&lt;button&gt;)
 padAxis(&lt;axis&gt;)</code></pre>
 <p>In a game step: a game controller&#x27;s button (1-32, or up, down, left, right of its hat) held, pressed or released, and an axis (x, y, z, rx, ry, rz, lt, rt) from -1 to 1</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="func-currentdialogue">
+<h3>currentDialogue</h3>
+<pre><code>the currentDialogue</code></pre>
+<p>The name of the dialogue going on, or empty</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="func-dialogueauto">
+<h3>dialogueAuto</h3>
+<pre><code>the dialogueAuto
+set the dialogueAuto to &lt;seconds&gt;|empty</code></pre>
+<p>A dialogue goes on by itself so many seconds after a line is all out and its voice has ended; it waits at choices. Empty: the player goes on</p>
+<p class="meta">Example:</p>
+<pre><code>set the dialogueAuto to 2</code></pre>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="func-dialogueskip">
+<h3>dialogueSkip</h3>
+<pre><code>the dialogueSkip
+set the dialogueSkip to true|false</code></pre>
+<p>While true, a dialogue goes quickly over the lines read before (in any save slot). It turns false at a line not read yet, at choices, and when the player presses ok</p>
+<p class="meta">Example:</p>
+<pre><code>set the dialogueSkip to false</code></pre>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="func-dialoguelog">
+<h3>dialogueLog</h3>
+<pre><code>the dialogueLog
+set the rubyText of &lt;field&gt; to the dialogueLog</code></pre>
+<p>The lines the dialogues have shown, the last 200, a line each: name: words, in ruby notation; set it to empty to start anew</p>
+<p class="meta">Example:</p>
+<pre><code>put the number of lines in the dialogueLog
+  → 0</code></pre>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="func-tweens">
+<h3>tweens</h3>
+<pre><code>the tweens
+the number of lines in the tweens</code></pre>
+<p>The tweens going on, a line each: name,property,object</p>
 <p class="meta">HyperZebra extension</p>
 </article>
 <article id="func-framecount">
@@ -1615,6 +1721,25 @@ nearestSprite(&lt;h&gt;, &lt;v&gt;, &lt;group&gt; [, &lt;most&gt;])</code></pre>
 <p>solid: the game loop stops the sprite at solid tiles and lands it on platform tiles from above; tileContacts is the sides it touched (left, right, top, bottom)</p>
 <p class="meta">HyperZebra extension</p>
 </article>
+<article id="func-walkways">
+<h3>walkWays</h3>
+<pre><code>the walkSpeed|walkWays|walking|walkDirection|obstacle of &lt;sprite&gt;</code></pre>
+<p>For walk2D: pixels a second (100); free (any angle), 8 or 4 (from the middle of a cell to the next, with walkStep2D at each); whether it walks now (false stops it); the way it faces: up, down, left or right, kept when it stands; whether others walk round it (a door, a rock)</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="func-walkable-of-shape">
+<h3>walkable of shape</h3>
+<pre><code>the walkable of &lt;shape&gt;
+the obstacle of &lt;button&gt;|&lt;field&gt;|&lt;shape&gt;</code></pre>
+<p>For walk2D: sprites stay inside the walkable shapes of the card and its background (a floor drawn over a picture; hidden ones count too); they go round the parts with obstacle while those are shown</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="func-walkanimation-of-sprite">
+<h3>walkAnimation of sprite</h3>
+<pre><code>the walkAnimation|idleAnimation of &lt;sprite&gt;</code></pre>
+<p>For walk2D: the animations a sprite shows while it walks and when it stands; a * in the name is the way it faces, as hero-walk-* for hero-walk-left (a way there is no animation for shows the side it went to last). With no idleAnimation it stands on the first frame. They are set when it sets off, turns and stops</p>
+<p class="meta">HyperZebra extension</p>
+</article>
 <article id="func-spritehits">
 <h3>spriteHits</h3>
 <pre><code>spriteHits(&lt;sprite&gt; [, &lt;group&gt;])
@@ -1642,6 +1767,26 @@ cellRect(&lt;column&gt;, &lt;row&gt; [, &lt;layer&gt;])</code></pre>
 <h3>tileMapFromText</h3>
 <pre><code>tileMapFromText(&lt;text&gt;, &lt;key&gt;)</code></pre>
 <p>A text map as a tile layer&#x27;s cells: a character a cell, the key (#=1,-=2) says which tile each one is (others 0)</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="func-walkpath2d">
+<h3>walkPath2D</h3>
+<pre><code>walkPath2D(&lt;sprite&gt;, &lt;x&gt;, &lt;y&gt;)
+walkPoint2D(&lt;x&gt;, &lt;y&gt; [, &lt;width&gt;, &lt;height&gt;])</code></pre>
+<p>Where walk2D would turn on the way to a point, a line each from where the sprite is (empty: it cannot get there; name the sprite by its long id), and the point nearest to one where a box so big can stand</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="func-cellpath">
+<h3>cellPath</h3>
+<pre><code>cellPath(&lt;map&gt;, &lt;column&gt;, &lt;row&gt;, &lt;to column&gt;, &lt;to row&gt; [, &lt;walls&gt; [, 4|8]])
+cellReach(&lt;map&gt;, &lt;column&gt;, &lt;row&gt;, &lt;steps&gt; [, &lt;walls&gt; [, 4|8]])</code></pre>
+<p>A way with the fewest steps on a map of characters (a line a row, a character a cell, numbered from 0): its cells, a line each, the first included (empty: there is none); and the cells within so many steps, column,row,steps each. The walls are the characters given (#); steps go 4 ways or 8, not round a wall&#x27;s corner</p>
+<p class="meta">Example:</p>
+<pre><code>put cellPath(&quot;..#&quot; &amp; return &amp; &quot;...&quot;, 0, 0, 2, 1)
+  → 0,0
+  → 0,1
+  → 1,1
+  → 2,1</code></pre>
 <p class="meta">HyperZebra extension</p>
 </article>
 <article id="func-stageloc">
@@ -1790,6 +1935,21 @@ put the number of cards
 <h3>systemName</h3>
 <pre><code>the systemName</code></pre>
 <p>The operating system&#x27;s name</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="func-interpreter">
+<h3>interpreter</h3>
+<pre><code>the [name of the] interpreter
+the version of the interpreter
+the xionName|xionVersion</code></pre>
+<p>What runs the script: &quot;HyperZebra&quot;, and its version. Other xTalks answer their own name (LibreXTalk: &quot;libreXTalk&quot;), so a script shared with them can tell where it runs</p>
+<p class="meta">Example:</p>
+<pre><code>put the interpreter
+  → HyperZebra
+put the name of the interpreter
+  → HyperZebra
+put the version of the interpreter is the version
+  → true</code></pre>
 <p class="meta">HyperZebra extension</p>
 </article>
 <article id="func-displaylanguage">
@@ -1997,6 +2157,14 @@ the defaultStack</code></pre>
 <p>What the last click on 3D hit: the node&#x27;s long id, the world point (x,y,z) and the face&#x27;s normal there; empty when it hit nothing</p>
 <p class="meta">HyperZebra extension. Also in: 3D space</p>
 </article>
+<article id="func-cameravector3d">
+<h3>cameraVector3D</h3>
+<pre><code>cameraVector3D(&lt;x&gt;,&lt;y&gt; [,&lt;speed&gt;] [,&lt;scene&gt;])</code></pre>
+<p>A way on the card (x right, y down, as actionVector gives it) as a way along the ground as the camera sees it (x,0,z), times the speed (1)</p>
+<p class="meta">Example:</p>
+<pre><code>set the walk of model3D &quot;Hero&quot; to cameraVector3D(actionVector(&quot;move&quot;), 4)</code></pre>
+<p class="meta">HyperZebra extension. Also in: 3D space</p>
+</article>
 <article id="func-screenloc3d">
 <h3>screenLoc3D</h3>
 <pre><code>screenLoc3D(&lt;x&gt;,&lt;y&gt;,&lt;z&gt; [,&lt;scene&gt;])
@@ -2088,6 +2256,26 @@ return &lt;value&gt;
 end &lt;name&gt;</code></pre>
 <p>Function handler (called as name(…))</p>
 <p class="meta">HyperCard</p>
+</article>
+<article id="ctrl-dialogue">
+<h3>dialogue</h3>
+<pre><code>dialogue &quot;&lt;name&gt;&quot; [&lt;param&gt;, …]
+&lt;speaker&gt;: &lt;words&gt;
+end dialogue</code></pre>
+<p>A dialogue, written beside the handlers. Its lines: name: words, name (face): words, : words without a speaker, &amp; more of the line, choose with choices - words and end choose, ! a statement, =&gt; another dialogue. {…} in the words is worked out; [if …] at the end shows a line or a choice only then, [enabled if …] greys a choice, [once] shows a line once, or a choice until it was taken (the save data keeps it), [cancel] makes a choice the one the cancel key takes, [voice &quot;name&quot;] plays a sound with the line</p>
+<p class="meta">Example:</p>
+<pre><code>dialogue &quot;Gate&quot; who
+  Guard (Worried): Halt. Who are you, {who}?
+  choose
+    - Show the key [if gKeys &gt; 0]
+      ! subtract 1 from gKeys
+      Guard: You may pass.
+      Guard: Go on. [voice &quot;guard-2&quot;]
+    - Who are you? [once]
+      Guard: The guard.
+  end choose
+end dialogue</code></pre>
+<p class="meta">HyperZebra extension</p>
 </article>
 <article id="ctrl-if">
 <h3>if</h3>
@@ -2280,6 +2468,40 @@ end switch
 <pre><code>break</code></pre>
 <p>Leaves the switch</p>
 <p class="meta">HyperZebra extension</p>
+</article>
+<article id="ctrl-try">
+<h3>try</h3>
+<pre><code>try
+  ...
+catch &lt;var&gt;
+  ...
+end try</code></pre>
+<p>Runs the lines; an error in them, or in a handler they call, runs the lines after catch with its text in the variable instead of showing it. Lines after finally (before end try) run in either case</p>
+<p class="meta">Example:</p>
+<pre><code>try
+  get fld &quot;Nowhere&quot;
+  put &quot;not reached&quot;
+catch e
+  put &quot;no such field&quot;
+finally
+  put &quot;done&quot;
+end try
+  → no such field
+  → done</code></pre>
+<p class="meta">HyperZebra extension; also in OpenXTalk</p>
+</article>
+<article id="ctrl-throw">
+<h3>throw</h3>
+<pre><code>throw &lt;text&gt;</code></pre>
+<p>Makes a script error of your own with this text: the catch of the nearest try, here or in a handler that called this one, gets it; without a try it is shown as any script error</p>
+<p class="meta">Example:</p>
+<pre><code>try
+  throw &quot;Choose a file first.&quot;
+catch e
+  put e
+end try
+  → Choose a file first.</code></pre>
+<p class="meta">HyperZebra extension; also in OpenXTalk</p>
 </article>
 <article id="ctrl-command">
 <h3>command</h3>
@@ -2975,6 +3197,12 @@ the picture|tileSize|spacing|margin|tileCount|columns of &lt;tileset&gt;</code><
 <p>A tileset of the stack: tiles numbered from 1, each with solid, platform, type (told by spriteHitTile), frames and rate (an animated tile) and the author&#x27;s own properties; terrains lists its autotile terrains, a line each: name|16 or 47|tiles</p>
 <p class="meta">HyperZebra extension</p>
 </article>
+<article id="obj-walkcost">
+<h3>walkCost</h3>
+<pre><code>the walkCost of tile &lt;n&gt; of &lt;tileset&gt;</code></pre>
+<p>How dear the tile is for walk2D: 1 as usual, 3 as three times as far, 0 not to be walked on (water, a hole; it is no wall, shots fly over it)</p>
+<p class="meta">HyperZebra extension</p>
+</article>
 <article id="obj-part">
 <h3>part</h3>
 <pre><code>part &lt;n&gt;</code></pre>
@@ -3133,6 +3361,30 @@ end taskCompleted</code></pre>
 <p>A task ended: taskValue is what it got (fetchURL: the response body as text)</p>
 <p class="meta">HyperZebra extension</p>
 </article>
+<article id="msg-dialogueline">
+<h3>dialogueLine</h3>
+<pre><code>on dialogueLine speaker, face, words
+  ...
+end dialogueLine</code></pre>
+<p>A dialogue is about to show a line: who speaks, the face written in ( ) after the name, and the words. Sent to the object whose script has the dialogue</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="msg-dialoguechoice">
+<h3>dialogueChoice</h3>
+<pre><code>on dialogueChoice n, words
+  ...
+end dialogueChoice</code></pre>
+<p>The player took a choice of a dialogue: its number among those shown and its words</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="msg-dialoguedone">
+<h3>dialogueDone</h3>
+<pre><code>on dialogueDone dialogueName
+  ...
+end dialogueDone</code></pre>
+<p>A dialogue came to its end (also by exit dialogue)</p>
+<p class="meta">HyperZebra extension</p>
+</article>
 <article id="msg-revealdone">
 <h3>revealDone</h3>
 <pre><code>on revealDone
@@ -3141,9 +3393,41 @@ end revealDone</code></pre>
 <p>Sent to a field when reveal has shown all its characters (also when its shownChars is set to -1 while it reveals)</p>
 <p class="meta">HyperZebra extension</p>
 </article>
+<article id="msg-tweendone">
+<h3>tweenDone</h3>
+<pre><code>on tweenDone tweenName, whichProperty
+  ...
+end tweenDone</code></pre>
+<p>A tween reached its end: sent to the object it changed (a value of its own: to the object whose script started it), once all the values of that moment are set. The name is empty without as</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="msg-tweenstep">
+<h3>tweenStep</h3>
+<pre><code>on tweenStep tweenName, tweenValue
+  ...
+end tweenStep</code></pre>
+<p>The value of tween &lt;name&gt; from … to … now, at each step and at its end: sent to the object whose script started it</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="msg-walkend2d">
+<h3>walkEnd2D</h3>
+<pre><code>on walkEnd2D reached
+  ...
+end walkEnd2D</code></pre>
+<p>A walk2D ended (reached is false when it could only get near, or the sprite it followed is gone); sent to the sprite that walked</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="msg-walkstep2d">
+<h3>walkStep2D</h3>
+<pre><code>on walkStep2D column, row
+  ...
+end walkStep2D</code></pre>
+<p>A sprite whose walkWays is 8 or 4 came to the middle of the next cell; sent to it</p>
+<p class="meta">HyperZebra extension</p>
+</article>
 <article id="msg-taskfailed">
 <h3>taskFailed</h3>
-<pre><code>on taskFailed taskID, taskName, errorCode, errorText
+<pre><code>on taskFailed taskID, taskName, errorCode, errorText, errorBody
   ...
 end taskFailed</code></pre>
 <p>A task failed: errorCode is httpError, networkError, timeout, permissionDenied, responseTooLarge or decodeError</p>
@@ -3156,6 +3440,46 @@ end taskFailed</code></pre>
 end taskCancelled</code></pre>
 <p>A task was stopped with cancel task</p>
 <p class="meta">HyperZebra extension</p>
+</article>
+<article id="msg-rtcjoined">
+<h3>rtcJoined</h3>
+<pre><code>on rtcJoined room|rtcLeft reason|rtcFailed code, text
+  ...
+end rtcJoined</code></pre>
+<p>This stack is in the room; it left it (reason: left or closed); or it did not get in, or lost it: code is noServer, noRoom, roomFull, noConnection, connectionLost, permissionDenied, microphoneRefused, noMicrophone, badCode…</p>
+<p class="meta">HyperZebra extension. Also in: Calls and network play</p>
+</article>
+<article id="msg-rtcpeerjoined">
+<h3>rtcPeerJoined</h3>
+<pre><code>on rtcPeerJoined id, name|rtcPeerLeft id, name
+  ...
+end rtcPeerJoined</code></pre>
+<p>Someone came into the room (their values are there already), or left it</p>
+<p class="meta">HyperZebra extension. Also in: Calls and network play</p>
+</article>
+<article id="msg-rtcmessage">
+<h3>rtcMessage</h3>
+<pre><code>on rtcMessage id, name, data
+  ...
+end rtcMessage</code></pre>
+<p>What someone sent with rtcSend or rtcSendFast: from whom, its name, its data</p>
+<p class="meta">HyperZebra extension. Also in: Calls and network play</p>
+</article>
+<article id="msg-rtcchanged">
+<h3>rtcChanged</h3>
+<pre><code>on rtcChanged id, key, value
+  ...
+end rtcChanged</code></pre>
+<p>Someone changed one of their values (rtcSet); the key &quot;microphone&quot; is on, mute or off</p>
+<p class="meta">HyperZebra extension. Also in: Calls and network play</p>
+</article>
+<article id="msg-rtcinvitation">
+<h3>rtcInvitation</h3>
+<pre><code>on rtcInvitation code|rtcReply code
+  ...
+end rtcInvitation</code></pre>
+<p>The code to give to the other person: rtcInvite&#x27;s, and the one rtcAccept made to send back</p>
+<p class="meta">HyperZebra extension. Also in: Calls and network play</p>
 </article>
 <article id="msg-suspendstack">
 <h3>suspendStack</h3>
@@ -3193,6 +3517,22 @@ end stepFrame</code></pre>
 <h3>spawned</h3>
 <pre><code>on spawned|despawned</code></pre>
 <p>A sprite or model was just made by spawn, or is about to be deleted</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="msg-enterstate">
+<h3>enterState</h3>
+<pre><code>on enterState newState, oldState
+  ...
+end enterState</code></pre>
+<p>The object&#x27;s state was just set (also to the one it had): sent to it, and on along the message path (the target is the object). The state is the new one already. A state set in this handler, or in exitState, follows once this change is done; a spawned copy gets enterState with its state after spawned</p>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="msg-exitstate">
+<h3>exitState</h3>
+<pre><code>on exitState oldState, newState
+  ...
+end exitState</code></pre>
+<p>The object is about to leave its state (newState empty: it will have none): sent to it before the state changes. Nothing is sent under lock messages, nor for a change made in an info window</p>
 <p class="meta">HyperZebra extension</p>
 </article>
 <article id="msg-walkend3d">
@@ -4019,6 +4359,12 @@ put field &quot;Notes&quot;
 <p>The text with its rubies in the Aozora notation, |東京《とうきょう》 (a base of kanji alone needs no |, |《 is a plain 《); set it to put text and rubies in at once</p>
 <p class="meta">HyperZebra extension</p>
 </article>
+<article id="prop-field-tweening">
+<h3>tweening</h3>
+<pre><code>the tweening of &lt;object&gt;</code></pre>
+<p>Whether a tween is changing a property of the object, or waits to</p>
+<p class="meta">HyperZebra extension</p>
+</article>
 <article id="prop-field-shownchars">
 <h3>shownChars</h3>
 <pre><code>the shownChars of &lt;field&gt;
@@ -4360,6 +4706,12 @@ put the marked of this card
 <p>How the view follows: lag 0 to 0.99 (0: at once), a deadzone w,h in the middle where it does not move, a look-ahead x,y in seconds of velocity, whether the scroll is drawn at whole pixels; cameraShake is the shake&#x27;s offset now</p>
 <p class="meta">HyperZebra extension. Also in: Properties: Background</p>
 </article>
+<article id="prop-card-walkcell">
+<h3>walkCell</h3>
+<pre><code>the walkCell of &lt;card&gt;|&lt;background&gt;</code></pre>
+<p>On a card without tile layers walk2D looks for its way in squares so big (2 to 1000 pixels; 16, with a walkable shape 8)</p>
+<p class="meta">HyperZebra extension. Also in: Properties: Background</p>
+</article>
 <article id="prop-card-spritefollowrect">
 <h3>spriteFollowRect</h3>
 <pre><code>the spriteFollowRect of &lt;card&gt;</code></pre>
@@ -4387,6 +4739,48 @@ put the marked of this card
   → 100</code></pre>
 <p class="meta">HyperZebra extension. Also in: Properties: Background, 3D space</p>
 </article>
+<article id="prop-card-state">
+<h3>state</h3>
+<pre><code>set the state of &lt;object&gt; to &lt;name&gt;
+the state|previousState|stateTime of &lt;object&gt;</code></pre>
+<p>What an object is doing now, as a name (any object: a sprite, a model, a part, a card, a stack; empty: none). Setting it sends exitState, then enterState, to the object, also when the name is the same; previousState is the one before. stateTime: the seconds it has been in it on the game clock (not under pause game, while the card is edited or while its card is not shown); set it to count on from there. The state is kept with the stack, the time is not</p>
+<p class="meta">Example:</p>
+<pre><code>set the state of card button &quot;OK&quot; to &quot;walk&quot;
+set the state of card button &quot;OK&quot; to &quot;rest&quot;
+put the state of card button &quot;OK&quot; &amp;&amp; the previousState of card button &quot;OK&quot;
+  → rest walk</code></pre>
+<p class="meta">HyperZebra extension. Also in: Properties: Button, Properties: Field, Properties: Shape, Properties: Background, Properties: Stack, Properties: Panel, 3D space</p>
+</article>
+<article id="prop-card-states">
+<h3>states</h3>
+<pre><code>the states of &lt;object&gt;</code></pre>
+<p>The names of the states the object may take, a line each, or in one line as items (sleep,walk,rest); empty: any name. With them, setting a state not among them is an error. Spawned copies take the state and the states of what they are made from</p>
+<p class="meta">Example:</p>
+<pre><code>set the states of card button &quot;OK&quot; to &quot;sleep,walk,rest&quot;
+put the number of lines of the states of card button &quot;OK&quot;
+  → 3</code></pre>
+<p class="meta">HyperZebra extension. Also in: Properties: Button, Properties: Field, Properties: Shape, Properties: Background, Properties: Stack, Properties: Panel, 3D space</p>
+</article>
+<article id="prop-card-statespeed">
+<h3>stateSpeed</h3>
+<pre><code>the stateSpeed of &lt;object&gt;</code></pre>
+<p>How fast its stateTime goes: 1 unless set, 0 stands it still (while the game holds a moment of its own: a hit stop, a map over the game), 0.5 half as fast. It is the object&#x27;s, not a state&#x27;s: setting a state keeps it. It is not kept with the stack, and a copy (a spawned one) starts at 1</p>
+<p class="meta">Example:</p>
+<pre><code>set the stateSpeed of card button &quot;OK&quot; to 0.5
+put the stateSpeed of card button &quot;OK&quot;
+  → 0.5</code></pre>
+<p class="meta">HyperZebra extension. Also in: Properties: Button, Properties: Field, Properties: Shape, Properties: Background, Properties: Stack, Properties: Panel, 3D space</p>
+</article>
+<article id="prop-card-statetimeout">
+<h3>stateTimeout</h3>
+<pre><code>the stateTimeout of &lt;object&gt;</code></pre>
+<p>Seconds and a state (&quot;0.5,slash&quot;): once its stateTime comes to the seconds, the engine sets its state to that one, as a script does (exitState, enterState). A change of state takes it away, so enterState sets the next state&#x27;s; the stateSpeed, pause game and another card hold it with the time. Empty: none. Saved with the state; spawned copies take it</p>
+<p class="meta">Example:</p>
+<pre><code>set the stateTimeout of card button &quot;OK&quot; to &quot;0.5,rest&quot;
+put the stateTimeout of card button &quot;OK&quot;
+  → 0.5,rest</code></pre>
+<p class="meta">HyperZebra extension. Also in: Properties: Button, Properties: Field, Properties: Shape, Properties: Background, Properties: Stack, Properties: Panel, 3D space</p>
+</article>
 </section>
 <section>
 <h2 id="prop-stack">Properties: Stack</h2>
@@ -4405,7 +4799,7 @@ put the marked of this card
 <article id="prop-stack-showstats">
 <h3>showStats</h3>
 <pre><code>the showStats of &lt;stack&gt;</code></pre>
-<p>Draws the frame rate, the time of a frame and the number of sprites at the card&#x27;s top right (false unless set to true; the Game Monitor can show it too)</p>
+<p>Draws the frame rate, the time of a frame and the numbers of sprites, sounds and other things at the card&#x27;s top right (false unless set to true; the Game Monitor can show it too)</p>
 <p class="meta">HyperZebra extension</p>
 </article>
 <article id="prop-stack-keepchanges">
@@ -4502,7 +4896,7 @@ the expressions of model3D &lt;name&gt;</code></pre>
 <article id="prop-stack-pausewheninactive">
 <h3>pauseWhenInactive</h3>
 <pre><code>the pauseWhenInactive of &lt;stack&gt;</code></pre>
-<p>The game loop stops while the card window is in the back (true unless set to false)</p>
+<p>The game loop stops while the card window is in the back (true unless set to false); it goes on behind the window of another stack that runs beside it</p>
 <p class="meta">HyperZebra extension</p>
 </article>
 <article id="prop-stack-track-volume">
@@ -4562,7 +4956,7 @@ put the look3D of this stack &amp;&amp; the exposure3D of this stack
 <article id="prop-stack-skylight3d">
 <h3>skyLight3D</h3>
 <pre><code>the skyLight3D|groundLight3D|defaultShader3D|defaultShaderParams3D|defaultShaderColor3D of &lt;stack&gt;</code></pre>
-<p>The ambient light from above and from below (r,g,b; white unless set), and the shader of the nodes that choose none (standard, toon, rim, gradient, watercolor, matcap, triplanar, pixelate) with its parameters (name=value, comma separated) and colour</p>
+<p>The ambient light from above and from below (r,g,b; white unless set), and the shader of the nodes that choose none (standard, toon, rim, gradient, watercolor, matcap, triplanar, pixelate, cel) with its parameters (name=value, comma separated) and colour</p>
 <p class="meta">Example:</p>
 <pre><code>set the defaultShader3D of this stack to &quot;toon&quot;
 put the defaultShaderParams3D of this stack
@@ -5076,8 +5470,40 @@ put 1 / 3
 <article id="prop-global-soundchannel">
 <h3>soundChannel</h3>
 <pre><code>the soundChannel</code></pre>
-<p>The channel play uses</p>
+<p>The channel play uses: a number, or a name (HyperZebra), where the sounds play over each other</p>
 <p class="meta">HyperCard</p>
+</article>
+<article id="prop-global-volume-of-soundchannel">
+<h3>volume of soundChannel</h3>
+<pre><code>the volume|muted of soundChannel &lt;name&gt;
+the playing|playingSounds of soundChannel &lt;name&gt;</code></pre>
+<p>A sound channel&#x27;s loudness (0 to 100, for what already plays too; tween changes it bit by bit) and whether it is silent; whether anything plays on it, and the names of its sounds, a line each</p>
+<p class="meta">Example:</p>
+<pre><code>set the volume of soundChannel &quot;Music&quot; to 40
+put the volume of soundChannel &quot;Music&quot;
+  → 40
+put the playing of soundChannel &quot;Music&quot;
+  → false</code></pre>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="prop-global-muffle-of-soundchannel">
+<h3>muffle of soundChannel</h3>
+<pre><code>the muffle|reverb|reverbSize of soundChannel &lt;name&gt;</code></pre>
+<p>What a sound channel does to its sounds, each 0 to 100: muffle, as through a wall or under water (0: nothing); reverb, how much of them echoes; reverbSize, in how large a room (0 a small one, 50 a hall, 100 a cathedral). tween changes muffle and reverb bit by bit</p>
+<p class="meta">Example:</p>
+<pre><code>set the muffle of soundChannel &quot;Music&quot; to 80
+put the muffle of soundChannel &quot;Music&quot;
+  → 80
+set the reverb of soundChannel &quot;Music&quot; to 40
+put the reverbSize of soundChannel &quot;Music&quot;
+  → 50</code></pre>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="prop-global-soundchannels">
+<h3>soundChannels</h3>
+<pre><code>the soundChannels</code></pre>
+<p>The names of the sound channels used so far, a line each</p>
+<p class="meta">HyperZebra extension</p>
 </article>
 <article id="prop-global-printmargins">
 <h3>printMargins</h3>
@@ -5204,6 +5630,24 @@ put a[1]
 <pre><code>get URL &quot;https://example.com/&quot;</code></pre>
 <p class="meta">HyperZebra extension. Also in: Commands</p>
 </article>
+<article id="coll-get-url-with-headers">
+<h3>get URL with headers</h3>
+<pre><code>get URL &lt;url&gt; with headers &lt;headers&gt;</code></pre>
+<p>Fetches a page with headers of your own (a key an API asks for): lines &quot;Name: value&quot;, or a dictionary. Always asks the server, never load URL&#x27;s copy. In a browser the server must allow the page (CORS)</p>
+<p class="meta">Example:</p>
+<pre><code>get URL &quot;https://api.example.com/me&quot; with headers &quot;Authorization: Bearer &quot; &amp; gKey</code></pre>
+<p class="meta">HyperZebra extension. Also in: Commands</p>
+</article>
+<article id="coll-post">
+<h3>post</h3>
+<pre><code>post &lt;data&gt; to URL &lt;url&gt; [with headers &lt;headers&gt;]</code></pre>
+<p>Sends data to a web address and waits for the answer, which goes into it. The result is empty, or says why it failed; it is then what the server answered. A dictionary or an array goes as JSON, other text as it is, as a form unless it is JSON or a Content-Type header says otherwise. The headers are lines &quot;Name: value&quot; or a dictionary. In a browser the server must allow the page (CORS)</p>
+<p class="meta">Example:</p>
+<pre><code>post &quot;name=Taro&amp;age=20&quot; to URL &quot;https://example.com/form&quot;
+post {name: &quot;Taro&quot;, age: 20} to URL &quot;https://api.example.com/users&quot; with headers &quot;Authorization: Bearer &quot; &amp; gKey
+if the result is not empty then answer the result &amp; return &amp; it</code></pre>
+<p class="meta">HyperZebra extension; also in OpenXTalk. Also in: Commands</p>
+</article>
 <article id="coll-start-task">
 <h3>start task</h3>
 <pre><code>start task &quot;fetchURL&quot; with &lt;url&gt; [notifying &lt;object&gt;] [for this card]</code></pre>
@@ -5211,6 +5655,15 @@ put a[1]
 <p class="meta">Example:</p>
 <pre><code>start task &quot;fetchURL&quot; with &quot;https://example.com/data.json&quot; notifying me
 put it into tRequest</code></pre>
+<p class="meta">HyperZebra extension. Also in: Commands</p>
+</article>
+<article id="coll-start-task-sending">
+<h3>start task sending</h3>
+<pre><code>start task &quot;fetchURL&quot; with &lt;url&gt; [sending &lt;data&gt;] [using &quot;GET&quot;|&quot;POST&quot;|&quot;PUT&quot;|&quot;PATCH&quot;|&quot;DELETE&quot;] [with headers &lt;headers&gt;] [notifying &lt;object&gt;] [for this card]</code></pre>
+<p>Sends data in the background, also in a browser (where the server must allow the page: CORS): POST when there is data, or the method named. Data and headers are as in post. When the server answers with an error, taskFailed&#x27;s fifth parameter is what it answered</p>
+<p class="meta">Example:</p>
+<pre><code>start task &quot;fetchURL&quot; with &quot;https://api.example.com/users&quot; sending {name: &quot;Taro&quot;} with headers &quot;Authorization: Bearer &quot; &amp; gKey notifying me
+start task &quot;fetchURL&quot; with &quot;https://api.example.com/users/7&quot; using &quot;DELETE&quot;</code></pre>
 <p class="meta">HyperZebra extension. Also in: Commands</p>
 </article>
 <article id="coll-start-task-function">
@@ -5261,7 +5714,8 @@ URLStatus(&lt;url&gt;)</code></pre>
 <pre><code>put URL &lt;url&gt; into &lt;container&gt;</code></pre>
 <p>Fetches web text into a container</p>
 <p class="meta">Example:</p>
-<pre><code>put URL &quot;https://example.com/&quot; into field &quot;Page&quot;</code></pre>
+<pre><code>put URL &quot;https://example.com/&quot; into field &quot;Page&quot;
+put URL (&quot;https://example.com/?q=&quot; &amp; it) into field &quot;Page&quot;</code></pre>
 <p class="meta">HyperZebra extension. Also in: Commands</p>
 </article>
 <article id="coll-number-of-elements">
@@ -5299,6 +5753,7 @@ close file &quot;data.bin&quot;</code></pre>
 <p>A file&#x27;s bytes as a value; put &lt;data&gt; into|after URL &quot;binfile:&lt;file&gt;&quot; writes them, &quot;file:&quot; is for text</p>
 <p class="meta">Example:</p>
 <pre><code>put URL &quot;binfile:picture.png&quot; into data
+put URL (&quot;binfile:&quot; &amp; it) into data
 put imageSize(data)</code></pre>
 <p class="meta">HyperZebra extension. Also in: Commands</p>
 </article>
@@ -5478,7 +5933,7 @@ red|green|blue|alpha|lum(&lt;x&gt;, &lt;y&gt;)</code></pre>
 <article id="bin-imagecreate">
 <h3>imageCreate</h3>
 <pre><code>imageCreate(&lt;width&gt;, &lt;height&gt; [, &quot;&lt;colour&gt;&quot;])</code></pre>
-<p>A new image, clear or of one colour (a name, #RRGGBB, #RRGGBBAA or r,g,b). imageCreate, imageFilter, imageCombine and imageSize work on the desktop and in hz, not in the browser player</p>
+<p>A new image, clear or of one colour (a name, #RRGGBB, #RRGGBBAA or r,g,b)</p>
 <p class="meta">Example:</p>
 <pre><code>put imageToArray(imageCreate(2, 2, &quot;#0000FF&quot;)) into px
 put px[1][2]
@@ -5600,7 +6055,9 @@ the soundVolume|soundRange|sound3D of &lt;node&gt;</code></pre>
 <article id="3d-camera">
 <h3>camera</h3>
 <pre><code>the camera|ambientColor|ambientIntensity|fog|antialias|gravity of &lt;card&gt;|&lt;background&gt;</code></pre>
-<p>The card&#x27;s 3D space: its main camera&#x27;s name, the ambient light (r,g,b and strength), fog (r,g,b,near,far or sky,near,far; none), smoothing of edges (1 to 4) and the gravity of its physics (x,y,z; 0,-9.81,0)</p>
+<p>The card&#x27;s 3D space: its main camera&#x27;s name, the ambient light (r,g,b and strength), fog (r,g,b,near,far or sky,near,far; none), smoothing of edges (1 to 4) and the gravity of its physics (x,y,z; 0,-9.81,0). A tween of the camera changes it at once and takes the picture from what it showed to what the new camera sees (both go on moving meanwhile)</p>
+<p class="meta">Example:</p>
+<pre><code>tween the camera of this card to &quot;Shop&quot; in 1.5 seconds</code></pre>
 <p class="meta">HyperZebra extension. Also in: Properties: Card, Properties: Background</p>
 </article>
 <article id="3d-sky3d">
@@ -5683,6 +6140,40 @@ the materials of &lt;model3D&gt;</code></pre>
 <p>A camera: perspective or orthographic, its view angle (degrees), the nearest and farthest it sees (m), the height it sees when orthographic, the part of the card it draws in (empty: all) and its drawing order (lower first)</p>
 <p class="meta">HyperZebra extension</p>
 </article>
+<article id="3d-followtarget">
+<h3>followTarget</h3>
+<pre><code>the followTarget|following|followDistance|followPitch|followYaw|followOffset|followBehind|followLag|followTurnLag|followLookAhead|followDeadzone|followBounds of &lt;camera3D&gt;</code></pre>
+<p>A camera that follows a 3D object or a point x,y,z (empty: it stays), or several, one a line: it looks at the middle of them and goes as far back as it must to show them all (a second distance: no further). following: false sets it aside where it is (a script that places it does too), true takes it up again. Then the distance (m, 5), the angle down (°, 20) and round it (°, 0: from +Z), the point it looks at off the object (right,up,away; 0,1,0), going behind it (none, moving or front), the lag (0 to 0.99, 0.9; two: across, up), the turn lag (0.96), seconds to look ahead, a deadzone (m) and a box the point stays in (x1,y1,z1,x2,y2,z2)</p>
+<p class="meta">Example:</p>
+<pre><code>set the followTarget of camera3D &quot;Eye&quot; to &quot;Hero&quot;
+set the followBehind of camera3D &quot;Eye&quot; to &quot;moving&quot;
+tween the followYaw of camera3D &quot;Eye&quot; by 90 in 0.4 seconds</code></pre>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="3d-followavoid">
+<h3>followAvoid</h3>
+<pre><code>the followAvoid|followControl|followTurnSpeed of &lt;camera3D&gt;</code></pre>
+<p>A following camera that comes in before walls at once and goes back out slowly (false), and one the player turns round what it follows with the right stick (look x, look y) or a drag on the 3D space (false; no mouseUp after a drag) at these degrees a second round and up (150,100; below 0: the other way). With followBehind it goes behind again 2 seconds after</p>
+<p class="meta">Example:</p>
+<pre><code>set the followAvoid of camera3D &quot;Eye&quot; to true
+set the followControl of camera3D &quot;Eye&quot; to true</code></pre>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="3d-view">
+<h3>view</h3>
+<pre><code>the view|viewOffset of &lt;camera3D&gt;</code></pre>
+<p>A camera&#x27;s place, turn and view angle at once: x,y,z,pitch,yaw,roll,fieldOfView (setting it sets a following camera aside; a tween goes the near way round). viewOffset: the same seven added to the picture only, the camera left where it is (a sway, a bob, a kick; not kept with the stack)</p>
+<p class="meta">Example:</p>
+<pre><code>tween the view of camera3D &quot;Eye&quot; to &quot;0,1.6,8,-10,0,0,40&quot; in 2 seconds
+set the viewOffset of camera3D &quot;Eye&quot; to &quot;0,0,0,0,0,4,0&quot;</code></pre>
+<p class="meta">HyperZebra extension</p>
+</article>
+<article id="3d-blockscamera">
+<h3>blocksCamera</h3>
+<pre><code>the blocksCamera of &lt;model3D&gt;</code></pre>
+<p>Whether a following camera with followAvoid comes in before the model: auto (when it stands still, is not see-through and is 1 m or more), true or false. What the camera follows never counts</p>
+<p class="meta">HyperZebra extension</p>
+</article>
 <article id="3d-lighttype">
 <h3>lightType</h3>
 <pre><code>the lightType|color|intensity|range|innerConeAngle|outerConeAngle|shadows|direction of &lt;light3D&gt;</code></pre>
@@ -5704,6 +6195,139 @@ the emitRate|duration|deleteWhenDone|emitShape|lifetime|speed|direction|spread|g
 </article>
 </section>
 <section>
+<h2 id="rtc">Calls and network play</h2>
+<article id="rtc-rtcjoin">
+<h3>rtcJoin</h3>
+<pre><code>rtcJoin &quot;&lt;room&gt;&quot; [, &quot;&lt;my name&gt;&quot; [, &quot;&lt;server&gt;&quot;]]</code></pre>
+<p>Joins a room of other HyperZebras and web pages at a signaling server (&quot;192.168.1.5:8747&quot;, &quot;wss://example.com/rtc&quot;; a web page finds its own): then each is connected directly with each. rtcJoined or rtcFailed follows</p>
+<p class="meta">Example:</p>
+<pre><code>rtcJoin &quot;Lobby&quot;, &quot;Hanako&quot;, &quot;192.168.1.5:8747&quot;</code></pre>
+<p class="meta">HyperZebra extension. Also in: Commands</p>
+</article>
+<article id="rtc-rtchost">
+<h3>rtcHost</h3>
+<pre><code>rtcHost &quot;&lt;room&gt;&quot; [, &quot;&lt;my name&gt;&quot; [, &lt;port&gt;]]</code></pre>
+<p>Opens a room on this computer (port 8747) and joins it; the others use rtcJoin with one of rtcAddress()</p>
+<p class="meta">Example:</p>
+<pre><code>rtcHost &quot;Lobby&quot;, &quot;Taro&quot;
+put line 1 of rtcAddress() into field &quot;Address&quot;</code></pre>
+<p class="meta">HyperZebra extension. Also in: Commands</p>
+</article>
+<article id="rtc-rtcinvite">
+<h3>rtcInvite</h3>
+<pre><code>rtcInvite [&quot;&lt;my name&gt;&quot;]
+rtcAccept &lt;code&gt; [, &quot;&lt;my name&gt;&quot;]</code></pre>
+<p>A room without a server: rtcInvitation brings a code to send to one person, who answers with rtcAccept; rtcReply&#x27;s code comes back into rtcAccept here</p>
+<p class="meta">Example:</p>
+<pre><code>rtcInvite &quot;Taro&quot;</code></pre>
+<p class="meta">HyperZebra extension. Also in: Commands</p>
+</article>
+<article id="rtc-rtcleave">
+<h3>rtcLeave</h3>
+<pre><code>rtcLeave</code></pre>
+<p>Leaves the room (closing the stack does too)</p>
+<p class="meta">Example:</p>
+<pre><code>rtcLeave</code></pre>
+<p class="meta">HyperZebra extension. Also in: Commands</p>
+</article>
+<article id="rtc-rtcsend">
+<h3>rtcSend</h3>
+<pre><code>rtcSend &quot;&lt;name&gt;&quot; [, &lt;data&gt; [, &lt;to&gt;]]</code></pre>
+<p>Sends data to everyone in the room, or to these ids: rtcMessage there, all of them and in order; up to 16 MB</p>
+<p class="meta">Example:</p>
+<pre><code>rtcSend &quot;chat&quot;, &quot;Hello&quot;
+rtcSend &quot;deal&quot;, &quot;7,12,31&quot;, rtcHostID()</code></pre>
+<p class="meta">HyperZebra extension. Also in: Commands</p>
+</article>
+<article id="rtc-rtcsendfast">
+<h3>rtcSendFast</h3>
+<pre><code>rtcSendFast &quot;&lt;name&gt;&quot; [, &lt;data&gt; [, &lt;to&gt;]]</code></pre>
+<p>Sends without waiting for what was lost: for positions and the like sent many times a second (one may never come); up to 16000 bytes</p>
+<p class="meta">Example:</p>
+<pre><code>rtcSendFast &quot;pos&quot;, the loc of button &quot;Ship&quot;</code></pre>
+<p class="meta">HyperZebra extension. Also in: Commands</p>
+</article>
+<article id="rtc-rtcset">
+<h3>rtcSet</h3>
+<pre><code>rtcSet &quot;&lt;key&gt;&quot;, &lt;value&gt;</code></pre>
+<p>Sets a value of mine that everyone in the room sees, those who come later too: rtcChanged there, rtcGet reads it</p>
+<p class="meta">Example:</p>
+<pre><code>rtcSet &quot;color&quot;, &quot;255,0,0&quot;</code></pre>
+<p class="meta">HyperZebra extension. Also in: Commands</p>
+</article>
+<article id="rtc-rtcmicrophone">
+<h3>rtcMicrophone</h3>
+<pre><code>rtcMicrophone &quot;on&quot;|&quot;mute&quot;|&quot;off&quot; [, &quot;headphones&quot;]</code></pre>
+<p>Talks to the room: the microphone on, silent or given back; &quot;headphones&quot; when no loudspeaker is heard by it (no echo suppression)</p>
+<p class="meta">Example:</p>
+<pre><code>rtcMicrophone &quot;on&quot;</code></pre>
+<p class="meta">HyperZebra extension. Also in: Commands</p>
+</article>
+<article id="rtc-rtcvolume">
+<h3>rtcVolume</h3>
+<pre><code>rtcVolume [&lt;id&gt;,] &lt;0 to 100&gt;</code></pre>
+<p>How loud someone&#x27;s voice is, or all voices</p>
+<p class="meta">Example:</p>
+<pre><code>rtcVolume 2, 50</code></pre>
+<p class="meta">HyperZebra extension. Also in: Commands</p>
+</article>
+<article id="rtc-rtcpeers">
+<h3>rtcPeers</h3>
+<pre><code>rtcPeers()</code></pre>
+<p>The ids of the others in the room, a line each (an id is the number one joined with: 1, 2, 3…; the smallest is the host)</p>
+<p class="meta">Example:</p>
+<pre><code>repeat for each line tID in rtcPeers()
+put rtcName(tID) &amp; return after field &quot;Players&quot;
+end repeat</code></pre>
+<p class="meta">HyperZebra extension. Also in: Functions</p>
+</article>
+<article id="rtc-rtcme">
+<h3>rtcMe</h3>
+<pre><code>rtcMe()
+rtcHostID()</code></pre>
+<p>My own id, and the host&#x27;s (who was in the room first; when they leave, the next): let the host decide what must be decided once</p>
+<p class="meta">Example:</p>
+<pre><code>if rtcMe() = rtcHostID() then rtcSet &quot;ball&quot;, &quot;100,80&quot;</code></pre>
+<p class="meta">HyperZebra extension. Also in: Functions</p>
+</article>
+<article id="rtc-rtcname">
+<h3>rtcName</h3>
+<pre><code>rtcName(&lt;id&gt;)</code></pre>
+<p>Someone&#x27;s name; an id may also be &quot;me&quot; or &quot;host&quot;</p>
+<p class="meta">HyperZebra extension. Also in: Functions</p>
+</article>
+<article id="rtc-rtcget">
+<h3>rtcGet</h3>
+<pre><code>rtcGet(&lt;id&gt;, &quot;&lt;key&gt;&quot;)</code></pre>
+<p>A value someone set with rtcSet (empty: none)</p>
+<p class="meta">Example:</p>
+<pre><code>put rtcGet(&quot;host&quot;, &quot;ball&quot;) into tBall</code></pre>
+<p class="meta">HyperZebra extension. Also in: Functions</p>
+</article>
+<article id="rtc-rtcstate">
+<h3>rtcState</h3>
+<pre><code>rtcState()
+rtcAddress()</code></pre>
+<p>Where the room stands: empty, joining, joined or reconnecting; and the addresses others use for this computer&#x27;s rtcHost, a line each</p>
+<p class="meta">HyperZebra extension. Also in: Functions</p>
+</article>
+<article id="rtc-rtclevel">
+<h3>rtcLevel</h3>
+<pre><code>rtcLevel([&lt;id&gt;])</code></pre>
+<p>How loud someone&#x27;s voice is now, 0 to 100; my own microphone&#x27;s without an id</p>
+<p class="meta">Example:</p>
+<pre><code>set the thumbPos of scroll bar &quot;Voice&quot; to rtcLevel(2)</code></pre>
+<p class="meta">HyperZebra extension. Also in: Functions</p>
+</article>
+<article id="rtc-rtcping">
+<h3>rtcPing</h3>
+<pre><code>rtcPing(&lt;id&gt;)
+rtcWaiting([&lt;id&gt;])</code></pre>
+<p>The time to someone and back in milliseconds (empty: not known yet), and the bytes that still wait to be sent</p>
+<p class="meta">HyperZebra extension. Also in: Functions</p>
+</article>
+</section>
+<section>
 <h2 id="physics">Physics</h2>
 <article id="physics-physics">
 <h3>physics</h3>
@@ -5721,6 +6345,12 @@ the emitRate|duration|deleteWhenDone|emitShape|lifetime|speed|direction|spread|g
 <h3>collisionGroup</h3>
 <pre><code>the collisionGroup|collidesWith|trigger|occupants of &lt;part&gt;|&lt;model3D&gt;</code></pre>
 <p>The group a body is in (1 to 32) and the groups it hits (all, none or a list); a trigger lets things through and sends enterTrigger2D/3D and exitTrigger2D/3D; occupants: what is in a 3D trigger now</p>
+<p class="meta">HyperZebra extension. Also in: 3D space</p>
+</article>
+<article id="physics-turntowalk">
+<h3>turnToWalk</h3>
+<pre><code>the turnToWalk of &lt;model3D&gt;</code></pre>
+<p>A character body turns its +Z the way its walk goes, at its turnSpeed (false: it keeps the way it faces)</p>
 <p class="meta">HyperZebra extension. Also in: 3D space</p>
 </article>
 <article id="physics-walk">

@@ -37,9 +37,9 @@ def main():
         nav.append(f'<li class="l{level}"><a href="#{a}">{text}</a></li>')
     nav.append("</ul></nav>")
     intro = ("<p class=\"note\">How to use parts of <a href=\"https://github.com/pgostation/HyperZebra\">HyperZebra</a> "
-             "that go beyond HyperCard: 2D games (game loop, sprites, input, tiles, camera, particles, save data), "
+             "that go beyond HyperCard: 2D games (game loop, sprites, tweens, way finding, input, tiles, camera, particles, save data), "
              "ruby and typewriter text, background tasks and closures, the <code>hz</code> command line (running stacks, "
-             "unit tests, movies, git, game engine assets, Godot projects) and the "
+             "unit tests, dialogues, movies, git, game engine assets, converting, exporting, Godot projects) and the "
              "<code>hz mcp</code> server for AI assistants (scripts, playing, the card's 3D space and shaders). Generated from the HyperZebra sources and meant mainly for AI tools. "
              f"See also the <a href=\"{fmt.SYNTAX_PAGE}\">HyperZebraTalk syntax reference</a> and the "
              "<a href=\"hyperzebra-stack-format.html\">stack file format</a>. "
@@ -49,8 +49,8 @@ def main():
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
             "<title>HyperZebra Usage Guide</title>\n"
             "<meta name=\"description\" content=\"HyperZebra usage guide: 2D games with the game loop, sprites, actions, "
-            "touch, tiles, camera, particles and save data; ruby and typewriter text; background tasks, background computation "
-            "and closures; the hz command line (hz run, hz test, hz movie, git text form, hz import, hz migrate, hz godot); "
+            "tweens, way finding, touch, tiles, camera, particles and save data; ruby and typewriter text; background tasks, background computation "
+            "and closures; the hz command line (hz run, hz test, hz dialogue, hz movie, git text form, hz import, hz migrate, hz convert, hz export, hz signal, hz godot); "
             "the hz mcp server for AI assistants, with 3D and shader tools.\">\n"
             "<link rel=\"canonical\" href=\"https://pgostation.github.io/HyperZebra-site/hyperzebra-guide.html\">\n"
             "<style>\n"
